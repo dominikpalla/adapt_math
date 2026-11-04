@@ -7,8 +7,8 @@ reports/simulace_<datum>/: REPORT.md, grafy PNG a CSV se všemi epizodami.
 Scénář: student po SŠ (preset absolvent_ss) s cílem skupina Limita, 6 typů
 studentů × seeds, 60 odpovědí. Poměry vah se hodnotí proti dvěma hypotézám
 o skutečném vektoru, který engine nezná. Mění se vždy jeden faktor proti výchozímu
-nastavení (multiplikativní pravidlo, váhy podle schůzky, práh masky 0,6,
-Topic Boosting po 3 chybách, Δ = 0,2).
+nastavení (multiplikativní pravidlo, váhy podle schůzky, maska kategorií
+s prahy z tabulky J. Medkové, Topic Boosting po 3 chybách, Δ = 0,2).
 """
 
 import argparse
@@ -52,6 +52,7 @@ METRICS = [
     ("zpd_rate", "Úlohy v zóně 50–85 % úspěchu", "{:.0%}"),
     ("accuracy", "Úspěšnost studenta", "{:.0%}"),
     ("target_true_mean", "Skutečná znalost cílových kategorií", "{:.3f}"),
+    ("gain_all", "Přírůstek skutečné znalosti (součet 49 kategorií)", "{:.2f}"),
     ("first_target_step", "První úloha z cíle (krok)", "{:.1f}"),
     ("boosts", "Zásahy Topic Boostingu", "{:.1f}"),
     ("repeats", "Opakované úlohy", "{:.1f}"),
@@ -130,11 +131,12 @@ def main():
             "multiplikativní": (base_pool, base),
             "aditivní (původní)": (base_pool, replace(base, rule="additive")),
         },
-        "Práh masky": {
+        "Maska kategorií": {
             "bez masky": (base_pool, replace(base, unlock_threshold=0.0)),
-            "0,5": (base_pool, replace(base, unlock_threshold=0.5)),
-            "0,6 (výchozí)": (base_pool, base),
-            "0,7": (base_pool, replace(base, unlock_threshold=0.7)),
+            "tabulka ×0,8": (base_pool, replace(base, unlock_scale=0.8)),
+            "tabulka (výchozí)": (base_pool, base),
+            "tabulka ×1,2": (base_pool, replace(base, unlock_scale=1.2)),
+            "jednotně 0,6": (base_pool, replace(base, unlock_threshold=0.6)),
         },
         "Topic Boosting": {
             "zapnutý (3 chyby)": (base_pool, base),
@@ -201,8 +203,8 @@ def main():
         ax.plot(steps, [t["est"][c] for t in ep.trajectory], color=SERIES[i], linewidth=2, label=f"{c}: odhad")
         ax.plot(steps, [t["true"][c] for t in ep.trajectory], color=SERIES[i], linewidth=1.2, linestyle="--",
                 label=f"{c}: skutečnost")
-    ax.axhline(base.unlock_threshold, color=MUTED, linewidth=0.8, linestyle=":")
-    ax.annotate("práh masky", (steps[-1], base.unlock_threshold), xytext=(-2, 3), textcoords="offset points",
+    ax.axhline(0.75, color=MUTED, linewidth=0.8, linestyle=":")
+    ax.annotate("práh masky 75 % (např. VOAL pro LVL)", (steps[-1], 0.75), xytext=(-2, 3), textcoords="offset points",
                 ha="right", fontsize=8, color=MUTED)
     ax.set_xlabel("počet odpovědí", color=INK2, fontsize=9)
     ax.set_ylim(0, 1)
@@ -237,9 +239,11 @@ def main():
         fig.tight_layout()
         fig.savefig(os.path.join(out, fname), facecolor=SURFACE)
         plt.close(fig)
-    mv = results["Práh masky"]
+    mv = results["Maska kategorií"]
     bar_chart(os.path.join(out, "5_maska_zpd.png"), list(mv.keys()), [s["zpd_rate"] for s, _ in mv.values()],
-              "Práh masky: podíl úloh v zóně 50–85 % úspěchu", "{:.0%}", "podíl")
+              "Maska kategorií: podíl úloh v zóně 50–85 % úspěchu", "{:.0%}", "podíl")
+    bar_chart(os.path.join(out, "6_maska_znalost.png"), list(mv.keys()), [s["target_true_mean"] for s, _ in mv.values()],
+              f"Maska kategorií: skutečná znalost cíle po {args.steps} odpovědích", "{:.2f}", "P")
 
     # Rozpad podle typu studenta pro výchozí nastavení
     base_eps = results["Pravidlo aktualizace"]["multiplikativní"][1]
@@ -257,7 +261,8 @@ def main():
         "odhad P sleduje skutečnost, zda úlohy míří do zóny nejbližšího vývoje (skutečná šance na úspěch "
         "50 až 85 %) a kolik se student naučí.",
         "",
-        "Výchozí nastavení: multiplikativní pravidlo, váhy podle schůzky, práh masky 0,6, zvládnutí od 0,9, "
+        "Výchozí nastavení: multiplikativní pravidlo, váhy podle schůzky, maska kategorií s prahy z tabulky "
+        "J. Medkové (4. 11. 2026, převážně 75 a 50 %), zvládnutí od 0,9, "
         "Topic Boosting po 3 chybách za sebou, Δ = 0,2. Každý experiment mění jeden faktor.",
         "",
         "Simulovaný student se bez zvládnutých prerekvizit učí pomaleji a častěji chybuje. U experimentu "
@@ -286,7 +291,8 @@ def main():
               "![Trajektorie](2_trajektorie_prumerny.png)", "",
               "![Váhy: chyba](3_vahy_chyba.png)", "",
               "![Váhy: znalost](4_vahy_znalost.png)", "",
-              "![Maska](5_maska_zpd.png)", "",
+              "![Maska: zóna](5_maska_zpd.png)", "",
+              "![Maska: znalost](6_maska_znalost.png)", "",
               f"Všechny epizody: `epizody.csv`. Doba běhu {time.time() - t0:.0f} s."]
     with open(os.path.join(out, "REPORT.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")

@@ -109,7 +109,7 @@
     \textbf{Pracoviště:} & Fakulta informatiky a managementu, Univerzita Hradec Králové \\[3pt]
     \textbf{Doba řešení:} & 09/2025 -- 02/2029 \\[3pt]
     \textbf{Autor dokumentace:} & Ing.~Dominik Palla, Ph.D. \\[3pt]
-    \textbf{Verze:} & 2.0 \\[3pt]
+    \textbf{Verze:} & 2.1 \\[3pt]
     \textbf{Datum:} & \today \\
   \end{tabular}
 
@@ -771,12 +771,16 @@ $\leftarrow$ a $\rightarrow$ pro navigaci mezi úlohami, \texttt{Ctrl+S} (resp.~
 
 Verze 2.0 (4.~11.~2026) přidává adaptivní engine podle schůzky z~30.~10.~2026: výchozí rozložení vah úloh, model studenta z~rodiny BKT, výběr úlohy podle IRT, masku kategorií nad grafem prerekvizit, Topic Boosting a~demo, ve kterém si tým učení proklikává. Engine je samostatný balík bez závislosti na webu, takže ho používá demo, simulace i~testy.
 
+Verze 2.1 (4.~11.~2026, večer) nahrazuje pracovní graf prerekvizit s~jedním prahem 0,6 maskou kategorií podle tabulky J.~Medkové: každá dvojice (kategorie, prerekvizita) má vlastní minimální zvládnutí v~procentech. Další návrhy z~téže zprávy (režimy přípravy na zápočtové testy, požadavky na dovednosti a~vlastnosti, nová kategorie pro extrémy kvadratické funkce) zatím zapracované nejsou (kapitola~\ref{sec:otevrene}).
+
 {\small\begin{tabular}{p{6.6cm}p{8.4cm}}
   \toprule
   \textbf{Soubor} & \textbf{Obsah} \\
   \midrule
   \texttt{engine/weights.py}   & výchozí vektor vah z~anotace (70:20:10 / 50:30:20) \\
-  \texttt{engine/mask.py}      & graf prerekvizit 49 kategorií, maska, průchod grafem \\
+  \texttt{engine/mask.py}      & maska kategorií (prahy po hranách), průchod grafem \\
+  \texttt{engine/mask\_table.py} & tabulka masky vygenerovaná z~\texttt{docs/podklady/AdaptMath\_maska\_kategorii\_Medkova\_20261104.xlsx} \\
+  \texttt{scripts/import\_maska.py} & převod tabulky masky (xlsx) na \texttt{engine/mask\_table.py} \\
   \texttt{engine/core.py}      & aktualizace znalostí, $\theta$, IRT výběr, Topic Boosting, vysvětlení \\
   \texttt{engine/simulate.py}  & simulovaní studenti (6 typů), epizody, metriky \\
   \texttt{learn.py}            & demo \texttt{/learn/<id>} a jeho API (Flask blueprint) \\
@@ -785,7 +789,7 @@ Verze 2.0 (4.~11.~2026) přidává adaptivní engine podle schůzky z~30.~10.~20
   \texttt{scripts/run\_simulations.py} & experimenty, zpráva \texttt{reports/simulace\_*} \\
   \texttt{scripts/agent\_walkthrough.py} & agenti procházejí demo přes HTTP API \\
   \texttt{scripts/deploy\_engine.sh} & nasazení na produkci se zálohou \\
-  \texttt{tests/test\_engine.py} & 21 jednotkových testů \\
+  \texttt{tests/test\_engine.py} & 27 jednotkových testů \\
   \bottomrule
 \end{tabular}}
 
@@ -801,7 +805,7 @@ Příklady: limita s~jednou vlastností a~dvěma dovednostmi dostane \texttt{Lim
 
 \subsection{Model studenta}
 
-Student má vektor $P_k \in [0{,}01;\, 0{,}99]$ nad všemi 79 vahami, výchozí hodnota $0{,}1$ (preset \emph{Nováček}); demo nabízí i~presety \emph{Absolvent SŠ} a~\emph{Pokročilý}. Úloha nese normalizované váhy $w_k$ (součet 1). Ručně nastavený vektor má přednost před výchozím.
+Student má vektor $P_k \in [0{,}01;\, 0{,}99]$ nad všemi 79 vahami, výchozí hodnota $0{,}1$ (preset \emph{Nováček}); demo nabízí i~presety \emph{Absolvent SŠ} (SŠ kategorie 0,75) a~\emph{Pokročilý} (SŠ 0,92, funkce a~limity 0,8, tedy nad prahem masky 75\,\%). Úloha nese normalizované váhy $w_k$ (součet 1). Ručně nastavený vektor má přednost před výchozím.
 
 \paragraph{Multiplikativní pravidlo (výchozí).} Nejdřív se spočte očekávaná úspěšnost z~aktuálního odhadu podle 2PL:
 \[
@@ -844,72 +848,81 @@ kde $\Delta = 0{,}2$ je posun do zóny nejbližšího vývoje. Druhý člen při
 
 \subsection{Maska kategorií a průchod grafem}
 
-Kategorie je \emph{odemčená}, když student na každé její prerekvizitě dosáhl $P \ge 0{,}6$, a~\emph{zvládnutá} od $P \ge 0{,}9$. Cíl volí student nebo kurz (celé kurikulum, skupina, nebo jedna kategorie). Engine vezme první nezvládnutou kategorii cíle v~pořadí kurikula (podle hloubky v~grafu) jako mezicíl. Je-li odemčená, procvičuje se přímo; jinak engine sestoupí grafem po nesplněných prerekvizitách až k~nejbližším odemčeným kategoriím a~vybírá z~nich (ohnisko). Kategorie, pro kterou v~bance není žádná úloha, se nedá procvičit, a~maska ji proto přeskočí: je splněná, právě když jsou splněné její prerekvizity.
+Student dostane úlohu z~kategorie jen tehdy, když prošel \emph{maskou}: každá prerekvizita kategorie má odhad znalosti $P$ aspoň na svém prahu. Prahy určuje tabulka masky kategorií od J.~Medkové (4.~11.~2026, \texttt{docs/podklady/AdaptMath\_maska\_kategorii\_Medkova\_20261104.xlsx}). Číslo v~buňce říká, na kolik procent musí být zvládnutá kategorie ve sloupci, aby se otevřela kategorie v~řádku; 75 znamená $P \ge 0{,}75$. Tabulka obsahuje převážně hodnoty 75, 50 a~30. Kategorie je \emph{zvládnutá} od $P \ge 0{,}9$.
 
-Graf je návrh podle obvyklého pořadí výuky ZMI1 a~je připravený k~revizi matematiky (tabulka níže, \texttt{engine/mask.py}). Při změně se kontroluje úplnost a~acykličnost.
+\begin{itemize}
+  \item Tabulka řeší otevírání VŠ kategorií; ZŠ a~SŠ kategorie jsou otevřené, s~výjimkou SŠ - Nerovnice a~SŠ - Soustavy rovnic, které tabulka váže na SŠ - Rovnice (30\,\%).
+  \item Bez požadavku jsou kromě SŠ i~Výroková logika, Funkce - Aritmetika a~všechny kategorie Určitého integrálu (jejich řádky jsou prázdné). Kategorie, které v~tabulce nejsou (SŠ - Posloupnosti, SŠ - Množiny a~relace, SŠ - Analytická geometrie, Derivace - Definice), jsou také otevřené.
+  \item Řádek \emph{Monotonie a~extrémy - kvadratická} je návrh nové kategorie; maska ho přeskočí, dokud kategorie v~anotaci nevznikne. Úlohy na extrém kvadratické funkce (\texttt{cv01\_29} až \texttt{cv01\_37}) jsou proto zatím za stejnou maskou jako celá kategorie Monotonie a~extrémy (derivace na 75\,\%).
+  \item Tabulka uvádí i~nepřímé předchůdce (Limita - LVL vyžaduje kromě VOAL i~funkce). Maska kontroluje všechny uvedené požadavky; graf v~demu kreslí jen přímé vazby (tranzitivní redukce) a~úplný seznam prahů ukáže po najetí na kategorii.
+\end{itemize}
+
+Cíl volí student nebo kurz (celé kurikulum, skupina, nebo jedna kategorie). Engine vezme první nezvládnutou kategorii cíle v~pořadí kurikula (podle hloubky v~grafu) jako mezicíl. Prošel-li mezicíl maskou, procvičuje se přímo; jinak engine sestoupí po nesplněných požadavcích až k~nejbližším kategoriím, které maskou procházejí, a~vybírá z~nich (ohnisko). Vysvětlení výběru vypíše nesplněné požadavky i~s~procenty (např. \emph{Funkce - Definiční obor 10\,\% < 75\,\%}). Kategorie, pro kterou v~bance není žádná úloha, se nedá procvičit, a~maska ji proto přeskočí: její požadavek je splněný, právě když jsou splněné požadavky na ni samotnou.
+
+Tabulka se převádí skriptem \texttt{scripts/import\_maska.py} do \texttt{engine/mask\_table.py}; při načtení se kontroluje, že jde o~úplný acyklický graf nad 49 kategoriemi a~prahy leží v~$(0, 1]$. Novou verzi tabulky stačí převést znovu.
 
 {\small
-\begin{longtable}{p{6.2cm}p{8.6cm}}
+\begin{longtable}{p{5.4cm}p{9.4cm}}
   \toprule
-  \textbf{Kategorie} & \textbf{Přímé prerekvizity} \\
+  \textbf{Kategorie} & \textbf{Požadavky masky: prerekvizita (minimální zvládnutí v~\%)} \\
   \midrule
   \endhead
-  SŠ - Algebraické výrazy & \textit{žádné} \\
-  SŠ - Elementární funkce & SŠ - Algebraické výrazy \\
-  SŠ - Rovnice & SŠ - Algebraické výrazy \\
-  SŠ - Nerovnice & SŠ - Rovnice \\
-  SŠ - Soustavy rovnic & SŠ - Rovnice \\
-  SŠ - Posloupnosti & SŠ - Elementární funkce \\
-  SŠ - Množiny a relace & \textit{žádné} \\
-  SŠ - Analytická geometrie & SŠ - Soustavy rovnic \\
-  Výroková logika & \textit{žádné} \\
-  Funkce - Definiční obor & SŠ - Elementární funkce, SŠ - Nerovnice \\
-  Funkce - Aritmetika & SŠ - Elementární funkce \\
-  Funkce - Skládání/rozkládání & Funkce - Aritmetika \\
-  Funkce - Sudá/lichá & SŠ - Elementární funkce \\
-  Funkce - Inverzní funkce & Funkce - Skládání/rozkládání, Funkce - Definiční obor \\
-  Funkce - Tečna ke grafu & Derivace - Sčítání \\
-  Funkce - Asymptota & Limita - Vytknutí nejvyšší mocniny, Limita - Jednostranné limity \\
-  Monotonie a extrémy & Derivace - Složená funkce, SŠ - Nerovnice \\
-  Konvexnost/konkávnost & Derivace - Vyšší řády, Monotonie a extrémy \\
-  Spojitost - Spojitost & Limita - Jednostranné limity \\
-  Spojitost - Bolzanova věta & Spojitost - Spojitost \\
-  Limita - VOAL (dosazení) & Funkce - Definiční obor \\
-  Limita - LVL (krácení) & Limita - VOAL (dosazení) \\
-  Limita - S odmocninou & Limita - LVL (krácení) \\
-  Limita - Vytknutí nejvyšší mocniny & Limita - VOAL (dosazení) \\
-  Limita - Jednostranné limity & Limita - VOAL (dosazení) \\
-  Limita - Limita složené funkce & Limita - VOAL (dosazení), Funkce - Skládání/rozkládání \\
-  Limita - Lhopitalovo pravidlo & Limita - LVL (krácení), Derivace - Podíl \\
-  Derivace - Definice & Limita - LVL (krácení) \\
-  Derivace - Sčítání & Funkce - Aritmetika \\
-  Derivace - Součin & Derivace - Sčítání \\
-  Derivace - Podíl & Derivace - Součin \\
-  Derivace - Složená funkce & Derivace - Sčítání, Funkce - Skládání/rozkládání \\
-  Derivace - Diferenciál & Derivace - Složená funkce \\
-  Derivace - Taylorův polynom & Derivace - Vyšší řády \\
-  Derivace - Vyšší řády & Derivace - Složená funkce \\
-  Průběh funkce & Monotonie a extrémy, Konvexnost/konkávnost, Funkce - Asymptota \\
-  Primitivní funkce - Sčítání & Derivace - Sčítání \\
-  Primitivní funkce - Per partes & Primitivní funkce - Sčítání, Derivace - Součin \\
-  Primitivní funkce - 1.věta o subustituci & Primitivní funkce - Sčítání, Derivace - Složená funkce \\
-  Primitivní funkce - 2.věta o substituci & Primitivní funkce - 1.věta o subustituci \\
-  Primitivní funkce - Racionální funkce & Primitivní funkce - 1.věta o subustituci \\
-  Určitý integrál - Sčítání & Primitivní funkce - Sčítání \\
-  Určitý integrál - Aditivita & Určitý integrál - Sčítání \\
-  Určitý integrál - Per partes & Určitý integrál - Sčítání, Primitivní funkce - Per partes \\
-  Určitý integrál - 1.věta o substituci & Určitý integrál - Sčítání, Primitivní funkce - 1.věta o subustituci \\
-  Určitý integrál - 2.věta o substituci & Určitý integrál - 1.věta o substituci, Primitivní funkce - 2.věta o substituci \\
-  Určitý integrál - Racionální funkce & Určitý integrál - Sčítání, Primitivní funkce - Racionální funkce \\
-  Určitý integrál - Nevlastní & Určitý integrál - Sčítání, Limita - Vytknutí nejvyšší mocniny \\
-  Určitý integrál - Obsah plochy & Určitý integrál - Aditivita, SŠ - Rovnice \\
+  SŠ - Algebraické výrazy & \textit{bez požadavku, otevřená vždy} \\
+  SŠ - Elementární funkce & \textit{bez požadavku, otevřená vždy} \\
+  SŠ - Rovnice & \textit{bez požadavku, otevřená vždy} \\
+  SŠ - Nerovnice & SŠ - Rovnice (30) \\
+  SŠ - Soustavy rovnic & SŠ - Rovnice (30) \\
+  SŠ - Posloupnosti & \textit{není v~tabulce, otevřená vždy} \\
+  SŠ - Množiny a relace & \textit{není v~tabulce, otevřená vždy} \\
+  SŠ - Analytická geometrie & \textit{není v~tabulce, otevřená vždy} \\
+  Výroková logika & \textit{bez požadavku, otevřená vždy} \\
+  Funkce - Definiční obor & SŠ - Elementární funkce (50), SŠ - Rovnice (50), SŠ - Nerovnice (50) \\
+  Funkce - Aritmetika & \textit{bez požadavku, otevřená vždy} \\
+  Funkce - Skládání/rozkládání & Funkce - Definiční obor (75) \\
+  Funkce - Sudá/lichá & Funkce - Definiční obor (75) \\
+  Funkce - Inverzní funkce & SŠ - Elementární funkce (50), SŠ - Rovnice (50), Funkce - Definiční obor (75) \\
+  Funkce - Tečna ke grafu & Derivace - Sčítání (75), Derivace - Součin (75), Derivace - Podíl (75), Derivace - Složená funkce (75) \\
+  Funkce - Asymptota & Funkce - Definiční obor (75), Funkce - Aritmetika (75), Funkce - Skládání/rozkládání (50), Funkce - Sudá/lichá (50), Funkce - Inverzní funkce (50), Limita - VOAL (dosazení) (75), Limita - LVL (krácení) (75), Limita - S odmocninou (75), Limita - Vytknutí nejvyšší mocniny (75), Limita - Jednostranné limity (75) \\
+  Monotonie a extrémy & Derivace - Sčítání (75), Derivace - Součin (75), Derivace - Podíl (75), Derivace - Složená funkce (75) \\
+  Konvexnost/konkávnost & Monotonie a extrémy (75), Derivace - Sčítání (75), Derivace - Součin (75), Derivace - Podíl (75), Derivace - Složená funkce (75) \\
+  Spojitost - Spojitost & Limita - VOAL (dosazení) (75), Limita - LVL (krácení) (75), Limita - S odmocninou (75), Limita - Vytknutí nejvyšší mocniny (75), Limita - Jednostranné limity (75) \\
+  Spojitost - Bolzanova věta & Spojitost - Spojitost (50) \\
+  Limita - VOAL (dosazení) & Funkce - Definiční obor (75), Funkce - Aritmetika (75), Funkce - Skládání/rozkládání (50), Funkce - Sudá/lichá (50), Funkce - Inverzní funkce (50) \\
+  Limita - LVL (krácení) & Funkce - Definiční obor (75), Funkce - Aritmetika (75), Funkce - Skládání/rozkládání (50), Funkce - Sudá/lichá (50), Funkce - Inverzní funkce (50), Limita - VOAL (dosazení) (75) \\
+  Limita - S odmocninou & Funkce - Definiční obor (75), Funkce - Aritmetika (75), Funkce - Skládání/rozkládání (50), Funkce - Sudá/lichá (50), Funkce - Inverzní funkce (50), Limita - VOAL (dosazení) (75), Limita - LVL (krácení) (75) \\
+  Limita - Vytknutí nejvyšší mocniny & Funkce - Definiční obor (75), Funkce - Aritmetika (75), Funkce - Skládání/rozkládání (50), Funkce - Sudá/lichá (50), Funkce - Inverzní funkce (50), Limita - VOAL (dosazení) (75), Limita - LVL (krácení) (75) \\
+  Limita - Jednostranné limity & Funkce - Definiční obor (75), Funkce - Aritmetika (75), Funkce - Skládání/rozkládání (50), Funkce - Sudá/lichá (50), Funkce - Inverzní funkce (50), Limita - VOAL (dosazení) (75), Limita - LVL (krácení) (75) \\
+  Limita - Limita složené funkce & Funkce - Definiční obor (75), Funkce - Aritmetika (75), Funkce - Skládání/rozkládání (50), Funkce - Sudá/lichá (50), Funkce - Inverzní funkce (50), Limita - VOAL (dosazení) (75), Limita - LVL (krácení) (75), Limita - S odmocninou (50), Limita - Vytknutí nejvyšší mocniny (50), Limita - Jednostranné limity (50) \\
+  Limita - Lhopitalovo pravidlo & Funkce - Definiční obor (75), Funkce - Aritmetika (75), Funkce - Skládání/rozkládání (50), Funkce - Sudá/lichá (50), Funkce - Inverzní funkce (50), Limita - VOAL (dosazení) (75), Limita - LVL (krácení) (75), Limita - S odmocninou (50), Limita - Vytknutí nejvyšší mocniny (50), Limita - Jednostranné limity (50), Derivace - Sčítání (75), Derivace - Součin (75), Derivace - Podíl (75), Derivace - Složená funkce (75) \\
+  Derivace - Definice & \textit{není v~tabulce, otevřená vždy} \\
+  Derivace - Sčítání & Funkce - Definiční obor (75), Funkce - Aritmetika (75), Funkce - Skládání/rozkládání (75), Funkce - Sudá/lichá (75), Funkce - Inverzní funkce (75), Limita - VOAL (dosazení) (75), Limita - LVL (krácení) (75), Limita - S odmocninou (75), Limita - Vytknutí nejvyšší mocniny (75), Limita - Jednostranné limity (75) \\
+  Derivace - Součin & Derivace - Sčítání (75) \\
+  Derivace - Podíl & Derivace - Sčítání (75), Derivace - Součin (75) \\
+  Derivace - Složená funkce & Derivace - Sčítání (75), Derivace - Součin (75), Derivace - Podíl (75) \\
+  Derivace - Diferenciál & Derivace - Sčítání (75), Derivace - Součin (75), Derivace - Podíl (75), Derivace - Složená funkce (75) \\
+  Derivace - Taylorův polynom & Derivace - Sčítání (75), Derivace - Součin (75), Derivace - Podíl (75), Derivace - Složená funkce (75) \\
+  Derivace - Vyšší řády & Derivace - Sčítání (75), Derivace - Součin (75), Derivace - Podíl (75), Derivace - Složená funkce (75) \\
+  Průběh funkce & Funkce - Definiční obor (75), Funkce - Skládání/rozkládání (75), Funkce - Sudá/lichá (75), Funkce - Inverzní funkce (75), Funkce - Asymptota (50), Monotonie a extrémy (75), Konvexnost/konkávnost (75), Limita - VOAL (dosazení) (50), Limita - LVL (krácení) (50), Limita - S odmocninou (50), Limita - Vytknutí nejvyšší mocniny (50), Limita - Jednostranné limity (50), Derivace - Sčítání (50), Derivace - Součin (50), Derivace - Podíl (50), Derivace - Složená funkce (50) \\
+  Primitivní funkce - Sčítání & Funkce - Definiční obor (75), Funkce - Skládání/rozkládání (75), Funkce - Sudá/lichá (75), Funkce - Inverzní funkce (75), Funkce - Asymptota (50), Monotonie a extrémy (75), Konvexnost/konkávnost (75), Limita - VOAL (dosazení) (50), Limita - LVL (krácení) (50), Limita - S odmocninou (50), Limita - Vytknutí nejvyšší mocniny (50), Limita - Jednostranné limity (50), Derivace - Sčítání (75), Derivace - Součin (75), Derivace - Podíl (75), Derivace - Složená funkce (75) \\
+  Primitivní funkce - Per partes & Primitivní funkce - Sčítání (75) \\
+  Primitivní funkce - 1.věta o subustituci & Primitivní funkce - Sčítání (75), Primitivní funkce - Per partes (75) \\
+  Primitivní funkce - 2.věta o substituci & Primitivní funkce - Sčítání (75), Primitivní funkce - Per partes (75), Primitivní funkce - 1.věta o subustituci (75) \\
+  Primitivní funkce - Racionální funkce & Primitivní funkce - Sčítání (75), Primitivní funkce - Per partes (75) \\
+  Určitý integrál - Sčítání & \textit{bez požadavku, otevřená vždy} \\
+  Určitý integrál - Aditivita & \textit{bez požadavku, otevřená vždy} \\
+  Určitý integrál - Per partes & \textit{bez požadavku, otevřená vždy} \\
+  Určitý integrál - 1.věta o substituci & \textit{bez požadavku, otevřená vždy} \\
+  Určitý integrál - 2.věta o substituci & \textit{bez požadavku, otevřená vždy} \\
+  Určitý integrál - Racionální funkce & \textit{bez požadavku, otevřená vždy} \\
+  Určitý integrál - Nevlastní & \textit{bez požadavku, otevřená vždy} \\
+  Určitý integrál - Obsah plochy & \textit{bez požadavku, otevřená vždy} \\
   \bottomrule
 \end{longtable}
 }
 
 \subsection{Topic Boosting}
 
-Když student odpoví třikrát za sebou chybně, engine udělá krok zpět: místo nejslabší kategorie ohniska vybírá z~její nejslabší prerekvizity. Chybuje-li i~tam, sestoupí o~další krok. Kategorie bez prerekvizit se místo toho procvičuje se sníženou cílovou obtížností ($\Delta = -1$). Jakmile student odpoví správně, výběr se vrací k~mezicíli. Ve vysvětlení výběru je takový krok označený \emph{Topic Boosting}.
+Když student odpoví třikrát za sebou chybně, engine udělá krok zpět: místo nejslabší kategorie ohniska vybírá z~její nejslabší prerekvizity. Chybuje-li i~tam, sestoupí o~další krok. Krok zpět vede jen do kategorie, která sama prochází maskou, takže ani Topic Boosting nezadá úlohu ze zamčené kategorie. Kategorie bez takové prerekvizity se místo toho procvičuje se sníženou cílovou obtížností ($\Delta = -1$). Jakmile student odpoví správně, výběr se vrací k~mezicíli. Ve vysvětlení výběru je takový krok označený \emph{Topic Boosting}.
 
 \subsection{Demo \texttt{/learn} a API}
 
@@ -940,63 +953,77 @@ Stránka ukazuje úlohu s~posuvníkem jistoty a~volbou nápovědy, vysvětlení 
 
 \texttt{scripts/run\_simulations.py} pouští engine proti simulovaným studentům. Každý má skrytou skutečnou znalost všech 79 vah, odpovídá podle IRT se slip a~guess, procvičováním se učí a~bez zvládnutých prerekvizit se učí pomaleji a~častěji chybuje. Šest typů: silný, průměrný, slabší, tipující (náhodná jistota), přehnaně sebejistý a~student s~miskoncepcí ve zlomcích. Scénář: absolvent SŠ s~cílem skupina Limita, 60 odpovědí, 10 opakování na typ. Každý experiment mění jeden faktor proti výchozímu nastavení. Úplné tabulky a~grafy jsou v~\texttt{reports/simulace\_*/REPORT.md}.
 
-Banka úloh math\_tasks\_full\_20260828\_174135.json, 728 použitelných úloh, 10 opakování × 6 typů studentů, 60 odpovědí. Chyba odhadu je průměrná odchylka $|P - P^{*}|$ procvičených kategorií na konci, shoda „zvládnuto“ porovnává rozhodnutí enginu ($P \ge 0{,}9$) se skutečností ($P^{*} \ge 0{,}8$), úlohy v~zóně jsou podíl úloh se skutečnou šancí na úspěch 50 až 85\,\%, naučeno je skutečná znalost cílových kategorií po 60 odpovědích.
+Banka úloh math\_tasks\_full\_20260828\_174135.json, 728 použitelných úloh, 10 opakování × 6 typů studentů, 60 odpovědí (maska navíc i~120 odpovědí). Chyba odhadu je průměrná odchylka $|P - P^{*}|$ procvičených kategorií na konci, shoda „zvládnuto“ porovnává rozhodnutí enginu ($P \ge 0{,}9$) se skutečností ($P^{*} \ge 0{,}8$), úlohy v~zóně jsou podíl úloh se skutečnou šancí na úspěch 50 až 85\,\%, znalost cíle je průměrná skutečná znalost kategorií skupiny Limita na konci, přírůstek celkem je součet nárůstu skutečné znalosti přes všech 49 kategorií a~1.~úloha z~cíle je krok, kdy engine poprvé zadal limitu.
 
 \medskip\noindent\begin{minipage}{\linewidth}\textbf{Pravidlo aktualizace.}\par\smallskip
-{\small\begin{tabular}{lrrrr}
+{\small\begin{tabular}{>{\raggedright\arraybackslash}p{4.3cm}*{6}{>{\raggedleft\arraybackslash}p{1.45cm}}}
   \toprule
-  \textbf{Varianta} & \textbf{Chyba odhadu} & \textbf{Shoda „zvládnuto“} & \textbf{Úlohy v~zóně} & \textbf{Naučeno (cíl)} \\
+  \textbf{Varianta} & \textbf{Chyba odhadu} & \textbf{Shoda „zvlád\-nuto“} & \textbf{Úlohy v~zóně} & \textbf{Znalost cíle} & \textbf{Přírůstek celkem} & \textbf{1.~úloha z~cíle} \\
   \midrule
-  multiplikativní & 0,088 & 79\,\% & 45\,\% & 0,40 \\
-  aditivní (původní) & 0,095 & 81\,\% & 41\,\% & 0,39 \\
+  multiplikativní & 0,092 & 83\,\% & 40\,\% & 0,21 & 3,07 & 45 \\
+  aditivní (původní) & 0,099 & 82\,\% & 42\,\% & 0,23 & 3,06 & 42 \\
   \bottomrule
 \end{tabular}}\end{minipage}\par
 
-\medskip\noindent\begin{minipage}{\linewidth}\textbf{Práh masky.}\par\smallskip
-{\small\begin{tabular}{lrrrr}
+\medskip\noindent\begin{minipage}{\linewidth}\textbf{Maska kategorií, 60 odpovědí.}\par\smallskip
+{\small\begin{tabular}{>{\raggedright\arraybackslash}p{4.3cm}*{6}{>{\raggedleft\arraybackslash}p{1.45cm}}}
   \toprule
-  \textbf{Varianta} & \textbf{Chyba odhadu} & \textbf{Shoda „zvládnuto“} & \textbf{Úlohy v~zóně} & \textbf{Naučeno (cíl)} \\
+  \textbf{Varianta} & \textbf{Chyba odhadu} & \textbf{Shoda „zvlád\-nuto“} & \textbf{Úlohy v~zóně} & \textbf{Znalost cíle} & \textbf{Přírůstek celkem} & \textbf{1.~úloha z~cíle} \\
   \midrule
-  bez masky & 0,094 & 78\,\% & 28\,\% & 0,35 \\
-  0,5 & 0,087 & 81\,\% & 43\,\% & 0,40 \\
-  0,6 (výchozí) & 0,088 & 79\,\% & 45\,\% & 0,40 \\
-  0,7 & 0,083 & 72\,\% & 46\,\% & 0,40 \\
+  bez masky & 0,089 & 87\,\% & 18\,\% & 0,25 & 1,48 & 1 \\
+  tabulka ×0,8 & 0,091 & 89\,\% & 37\,\% & 0,25 & 3,04 & 40 \\
+  tabulka (výchozí) & 0,092 & 83\,\% & 40\,\% & 0,21 & 3,07 & 45 \\
+  tabulka ×1,2 & 0,084 & 84\,\% & 44\,\% & 0,16 & 2,82 & 50 \\
+  jednotně 0,6 & 0,092 & 86\,\% & 38\,\% & 0,22 & 3,10 & 44 \\
+  \bottomrule
+\end{tabular}}\end{minipage}\par
+
+\medskip\noindent\begin{minipage}{\linewidth}\textbf{Maska kategorií, 120 odpovědí.}\par\smallskip
+{\small\begin{tabular}{>{\raggedright\arraybackslash}p{4.3cm}*{6}{>{\raggedleft\arraybackslash}p{1.45cm}}}
+  \toprule
+  \textbf{Varianta} & \textbf{Chyba odhadu} & \textbf{Shoda „zvlád\-nuto“} & \textbf{Úlohy v~zóně} & \textbf{Znalost cíle} & \textbf{Přírůstek celkem} & \textbf{1.~úloha z~cíle} \\
+  \midrule
+  bez masky & 0,093 & 83\,\% & 21\,\% & 0,42 & 3,07 & 1 \\
+  tabulka ×0,8 & 0,091 & 83\,\% & 38\,\% & 0,49 & 5,02 & 43 \\
+  tabulka (výchozí) & 0,086 & 76\,\% & 41\,\% & 0,47 & 5,13 & 55 \\
+  tabulka ×1,2 & 0,082 & 83\,\% & 45\,\% & 0,42 & 4,97 & 70 \\
+  jednotně 0,6 & 0,091 & 82\,\% & 40\,\% & 0,47 & 5,20 & 53 \\
   \bottomrule
 \end{tabular}}\end{minipage}\par
 
 \medskip\noindent\begin{minipage}{\linewidth}\textbf{Topic Boosting.}\par\smallskip
-{\small\begin{tabular}{lrrrr}
+{\small\begin{tabular}{>{\raggedright\arraybackslash}p{4.3cm}*{6}{>{\raggedleft\arraybackslash}p{1.45cm}}}
   \toprule
-  \textbf{Varianta} & \textbf{Chyba odhadu} & \textbf{Shoda „zvládnuto“} & \textbf{Úlohy v~zóně} & \textbf{Naučeno (cíl)} \\
+  \textbf{Varianta} & \textbf{Chyba odhadu} & \textbf{Shoda „zvlád\-nuto“} & \textbf{Úlohy v~zóně} & \textbf{Znalost cíle} & \textbf{Přírůstek celkem} & \textbf{1.~úloha z~cíle} \\
   \midrule
-  zapnutý (3 chyby) & 0,088 & 79\,\% & 45\,\% & 0,40 \\
-  vypnutý & 0,091 & 76\,\% & 39\,\% & 0,42 \\
+  zapnutý (3 chyby) & 0,092 & 83\,\% & 40\,\% & 0,21 & 3,07 & 45 \\
+  vypnutý & 0,097 & 91\,\% & 39\,\% & 0,24 & 3,17 & 44 \\
   \bottomrule
 \end{tabular}}\end{minipage}\par
 
 \medskip\noindent\begin{minipage}{\linewidth}\textbf{Poměr vah v~enginu, skutečnost: kategorie dominuje (80:10:10).}\par\smallskip
-{\small\begin{tabular}{lrrrr}
+{\small\begin{tabular}{>{\raggedright\arraybackslash}p{4.3cm}*{6}{>{\raggedleft\arraybackslash}p{1.45cm}}}
   \toprule
-  \textbf{Varianta} & \textbf{Chyba odhadu} & \textbf{Shoda „zvládnuto“} & \textbf{Úlohy v~zóně} & \textbf{Naučeno (cíl)} \\
+  \textbf{Varianta} & \textbf{Chyba odhadu} & \textbf{Shoda „zvlád\-nuto“} & \textbf{Úlohy v~zóně} & \textbf{Znalost cíle} & \textbf{Přírůstek celkem} & \textbf{1.~úloha z~cíle} \\
   \midrule
-  schůzka (VŠ 70:20:10 / SŠ 50:30:20) & 0,084 & 73\,\% & 44\,\% & 0,43 \\
-  70:20:10 & 0,083 & 74\,\% & 44\,\% & 0,43 \\
-  50:30:20 & 0,100 & 73\,\% & 45\,\% & 0,40 \\
-  jen kat. 100:0:0 & 0,091 & 77\,\% & 40\,\% & 0,44 \\
-  rovnom. 34:33:33 & 0,156 & 51\,\% & 47\,\% & 0,34 \\
+  schůzka (VŠ 70:20:10 / SŠ 50:30:20) & 0,085 & 78\,\% & 42\,\% & 0,23 & 3,39 & 44 \\
+  70:20:10 & 0,088 & 78\,\% & 42\,\% & 0,23 & 3,38 & 43 \\
+  50:30:20 & 0,117 & 66\,\% & 45\,\% & 0,17 & 3,19 & 51 \\
+  jen kat. 100:0:0 & 0,111 & 85\,\% & 36\,\% & 0,29 & 3,44 & 39 \\
+  rovnom. 34:33:33 & 0,198 & 58\,\% & 46\,\% & 0,13 & 2,94 & 58 \\
   \bottomrule
 \end{tabular}}\end{minipage}\par
 
 \medskip\noindent\begin{minipage}{\linewidth}\textbf{Poměr vah v~enginu, skutečnost: vyvážená (50:25:25).}\par\smallskip
-{\small\begin{tabular}{lrrrr}
+{\small\begin{tabular}{>{\raggedright\arraybackslash}p{4.3cm}*{6}{>{\raggedleft\arraybackslash}p{1.45cm}}}
   \toprule
-  \textbf{Varianta} & \textbf{Chyba odhadu} & \textbf{Shoda „zvládnuto“} & \textbf{Úlohy v~zóně} & \textbf{Naučeno (cíl)} \\
+  \textbf{Varianta} & \textbf{Chyba odhadu} & \textbf{Shoda „zvlád\-nuto“} & \textbf{Úlohy v~zóně} & \textbf{Znalost cíle} & \textbf{Přírůstek celkem} & \textbf{1.~úloha z~cíle} \\
   \midrule
-  schůzka (VŠ 70:20:10 / SŠ 50:30:20) & 0,113 & 77\,\% & 39\,\% & 0,34 \\
-  70:20:10 & 0,112 & 76\,\% & 39\,\% & 0,34 \\
-  50:30:20 & 0,088 & 77\,\% & 45\,\% & 0,33 \\
-  jen kat. 100:0:0 & 0,137 & 74\,\% & 32\,\% & 0,33 \\
-  rovnom. 34:33:33 & 0,110 & 71\,\% & 51\,\% & 0,29 \\
+  schůzka (VŠ 70:20:10 / SŠ 50:30:20) & 0,120 & 89\,\% & 37\,\% & 0,18 & 2,41 & 46 \\
+  70:20:10 & 0,122 & 89\,\% & 37\,\% & 0,18 & 2,39 & 46 \\
+  50:30:20 & 0,092 & 88\,\% & 43\,\% & 0,15 & 2,36 & 50 \\
+  jen kat. 100:0:0 & 0,182 & 87\,\% & 30\,\% & 0,21 & 2,28 & 39 \\
+  rovnom. 34:33:33 & 0,128 & 78\,\% & 45\,\% & 0,12 & 2,20 & 59 \\
   \bottomrule
 \end{tabular}}\end{minipage}\par
 
@@ -1004,8 +1031,9 @@ Banka úloh math\_tasks\_full\_20260828\_174135.json, 728 použitelných úloh, 
 \paragraph{Závěry pro nastavení.} $P^{*}$ značí skutečnou znalost simulovaného studenta.
 \begin{itemize}
   \item Multiplikativní pravidlo odhaduje znalost přesněji než původní aditivní a~víc úloh míří do zóny nejbližšího vývoje; aditivní pravidlo je mírně lepší ve shodě rozhodnutí o~zvládnutí. Výhoda tedy není jednoznačná ve všech ukazatelích.
-  \item Maska se vyplácí: bez ní engine posílá studenta rovnou na limity, podíl úloh v~zóně a~úspěšnost výrazně klesnou a~student se naučí méně. Práh 0,5 až 0,6 vychází nejlépe, 0,7 už zbytečně zdržuje a~zhoršuje rozhodnutí o~zvládnutí.
-  \item Topic Boosting zvýší podíl úloh v~zóně i~úspěšnost (méně frustrace), za cenu mírně pomalejšího postupu v~cíli.
+  \item Maska podle tabulky se vyplácí. Bez masky engine posílá absolventa SŠ rovnou na limity: do zóny nejbližšího vývoje míří jen 18\,\% úloh, úspěšnost klesne na 36\,\%, engine opakuje stále stejné úlohy a~celkový přírůstek znalostí je poloviční (1,48 proti 3,07 při 60 odpovědích). S~maskou student nejdřív doučí funkce na 75\,\% a~na limity přijde kolem 45. odpovědi; při 120 odpovědích pak zná limity lépe než bez masky (0,47 proti 0,42).
+  \item Hodnoty z~tabulky nejsou příliš přísné ani mírné. Prahy o~20\,\% nižší i~jednotný práh 0,6 dávají téměř stejný výsledek; prahy o~20\,\% vyšší studenta zbytečně zdrží (na limity až kolem 70. odpovědi, menší znalost cíle i~celkový přírůstek). Rozumné rozpětí je tedy tabulka až tabulka $\times 0{,}8$, výš nejít.
+  \item Topic Boosting s~hustší maskou zasahuje častěji (krok zpět na slabou prerekvizitu). Podíl úloh v~zóně zvýší jen mírně a~postup k~cíli zpomalí; parametr \texttt{stuck\_window} je kandidát na doladění z~logů.
   \item Poměr vah ze schůzky je nejlepší, když ve skutečnosti dominuje kategorie; je-li skutečnost vyváženější, vychází lépe 50:30:20. Rozložení jen do kategorie i~rovnoměrné rozložení jsou v~obou hypotézách slabé. Pravidlo ze schůzky je proto rozumný start a~přesný poměr se doladí z~reálných logů.
 \end{itemize}
 Simulátor je náš vlastní model chování studenta, ne náhrada pilotu: ověřuje, že engine funguje a~jak citlivě reaguje na nastavení, a~dává výchozí hodnoty pro kalibraci z~dat.
@@ -1017,11 +1045,12 @@ Simulátor je náš vlastní model chování studenta, ne náhrada pilotu: ově�
 
 Task Checker načítal MathLive a~Compute Engine z~neverzované adresy unpkg. Od Compute Engine 0.170.0 (27.~10.~2026) tam leží jen ES modul, klasický \texttt{<script>} se nenačte a~vyhodnocení odpovědí přestalo fungovat (každá odpověď vycházela jako chybná). Verze jsou teď připnuté: MathLive 0.111.1 a~Compute Engine 0.169.2 (poslední s~UMD buildem), a~\texttt{getComputeEngine()} umí vytvořit engine i~z~jmenného prostoru UMD buildu.
 
-\subsection{Otevřené body}
+\subsection{Otevřené body}\label{sec:otevrene}
 
 \begin{itemize}
   \item \textbf{Soulad s~článkem.} Revize článku (rovnice~1) uvádí multiplikativní pravidlo podle návrhu v~\texttt{KTmodely.docx}. Implementované pravidlo je multiplikativní v~šancích, jeho přesné znění je ale potřeba porovnat s~rovnicí~1 rukopisu a~sjednotit (jedna funkce \texttt{core.update}).
-  \item \textbf{Revize grafu prerekvizit} matematiky; prahy 0,6 a~0,9 vycházejí ze simulace a~zpřesní se z~logů.
+  \item \textbf{Maska kategorií} je podle tabulky J.~Medkové; prahy se zpřesní z~logů. Prázdné řádky Určitého integrálu a~chybějící Derivace - Definice znamenají, že tyto kategorie jsou otevřené vždy; doplnit je do tabulky.
+  \item \textbf{Další návrhy k~masce (zatím nezapracované):} režimy přípravy na 1.~a~2.~zápočtový test, opravný test a~zkoušku (sloupce E až H tabulky) se zpětnou vazbou při splnění; požadavky na dovednosti a~vlastnosti (např. Dovednost - Derivování 80\,\% místo čtyř kategorií derivací); nová kategorie Monotonie a~extrémy - kvadratická s~úlohami \texttt{cv01\_29} až \texttt{cv01\_37}.
   \item \textbf{Kalibrace vah, masek a~IRT z~logů} (zpětnovazebné zdokonalování): simulace ukazuje, že nejlepší poměr vah závisí na skutečné struktuře znalostí, kterou poznáme až z~dat.
   \item \textbf{Úlohy bez kategorie} engine nepoužívá, dokud je experti nezařadí.
   \item \textbf{Bezpečnost pro ostrý provoz:} vyhodnocení na serveru, podepsaný token nebo LTI~1.3.
@@ -1257,6 +1286,6 @@ WantedBy=multi-user.target
 
 \vspace{2em}
 \noindent\rule{\linewidth}{0.4pt}\\[2pt]
-{\small\itshape Verze 2.0 (4.~11.~2026) doplňuje adaptivní engine a~demo učení. Další rozšíření přijde s~pilotem a~integrací do Moodlu.}
+{\small\itshape Verze 2.0 (4.~11.~2026) doplňuje adaptivní engine a~demo učení, verze 2.1 masku kategorií podle tabulky J.~Medkové. Další rozšíření přijde s~pilotem a~integrací do Moodlu.}
 
 \end{document}

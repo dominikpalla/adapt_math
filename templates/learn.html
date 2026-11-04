@@ -450,9 +450,9 @@ function renderGraph(st) {
         out += `<text x="${LEFT + ci * CX + W / 2}" y="18" text-anchor="middle" font-size="12.5" font-weight="600" fill="#52514e">${col.title}</text>`;
     });
 
-    // Hrany
+    // Hrany: jen přímé vazby (tranzitivní redukce), maska kontroluje všechny požadavky z tabulky.
     st.categories.forEach(c => {
-        c.prereq.forEach(p => {
+        c.edges.forEach(p => {
             const a = pos[p], b = pos[c.name];
             if (!a || !b) return;
             const hot = path.has(p) && path.has(c.name) && !byName[p].mastered;
@@ -503,7 +503,8 @@ function renderGraph(st) {
         g.addEventListener('mousemove', e => showTip(e, `<b>${escapeHtml(c.name)}</b><br>
             P = ${fmt(c.p, 3)}${truth && truth[c.name] !== undefined ? ` · skutečnost (agent) ${fmt(truth[c.name], 3)}` : ''}<br>
             ${c.tasks} úloh v bance · ${c.tasks === 0 ? 'bez úloh, maska ji přeskakuje' : c.unlocked ? 'odemčená' : 'zamčená maskou'}${c.mastered ? ' · zvládnutá' : ''}<br>
-            Prerekvizity: ${c.prereq.length ? c.prereq.map(p => escapeHtml(shortName(p)) + ' (' + fmt(byName[p].p) + ')').join(', ') : 'žádné'}<br>
+            ${c.requires.length ? `Maska (P prerekvizity ≥ práh):<br>${c.requires.map(r =>
+                `${r.met ? '✓' : '✗'} ${escapeHtml(shortName(r.name))}: ${r.empty ? 'bez úloh' : fmt(r.p)} / ${pct(r.need)} %`).join('<br>')}` : 'Maska: bez požadavků, otevřená vždy'}<br>
             <span style="opacity:.75">Kliknutím nastavíte jako cíl.</span>`));
         g.addEventListener('mouseleave', hideTip);
         g.addEventListener('click', () => changeTarget(c.name));
@@ -512,7 +513,7 @@ function renderGraph(st) {
     const thr = st.params;
     document.getElementById('legend').innerHTML = `
         <span>Znalost P <span class="ramp">${SEQ.map(c => `<i style="background:${c}"></i>`).join('')}</span> 0 → 1</span>
-        <span><span class="sw" style="border:1px dashed #898781;background:repeating-linear-gradient(45deg,#f0efec 0 3px,#e1e0d9 3px 6px)"></span>🔒 zamčeno maskou (prerekvizity pod ${fmt(thr.unlock_threshold, 1)})</span>
+        <span><span class="sw" style="border:1px dashed #898781;background:repeating-linear-gradient(45deg,#f0efec 0 3px,#e1e0d9 3px 6px)"></span>🔒 zamčeno maskou (některá prerekvizita pod prahem z tabulky masky${thr.unlock_threshold != null ? ', jednotný práh ' + fmt(thr.unlock_threshold, 2) : ''})</span>
         <span><span class="sw" style="background:#0ca30c"></span>✓ zvládnuto (P ≥ ${fmt(thr.mastery_threshold, 1)})</span>
         <span><span class="sw" style="border:3px solid #eb6834;background:#fff"></span>ohnisko výběru</span>
         <span>★ aktuální mezicíl</span>

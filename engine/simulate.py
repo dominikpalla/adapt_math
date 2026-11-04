@@ -5,9 +5,11 @@ Na úlohu odpovídá podle IRT se slip/guess:
     θ* = logit(Σ w_k · true_k)
     P(správně) = g + (1 − g − s) · σ(1.7 · a · (θ* − b))
 a procvičováním se skutečně učí: true_k ← true_k + (1 − true_k) · L · r · w_k.
-Připravenost r ∈ [0.25, 1] vyjadřuje zvládnutí prerekvizit kategorie úlohy
-(nejslabší prerekvizita vůči 0.7): bez prerekvizit se student učí pomaleji
-a θ* se mu snižuje o 1.5 · (1 − r). Skutečný vektor vah úlohy, podle kterého
+Připravenost r ∈ [0.25, 1] vyjadřuje zvládnutí prerekvizit kategorie úlohy:
+průměr min(1, true_p / 0.7) přes prerekvizity z tabulky masky, vážený číslem
+z tabulky jako mírou důležitosti prerekvizity (prahy samotné simulátor
+nepoužívá, aby experiment s maskou nebyl kruhový). Bez prerekvizit se student
+učí pomaleji a θ* se mu snižuje o 1.5 · (1 − r). Skutečný vektor vah úlohy, podle kterého
 student odpovídá a učí se, může být jiný než vektor, se kterým počítá engine
 (parametr truth v run_episode); jinak by experiment s poměry vah jen
 porovnával různé světy, ne kvalitu odhadu.
@@ -55,10 +57,11 @@ class SimStudent:
         self.rng = random.Random(seed + 1)
 
     def readiness(self, info):
-        pre = mask.PREREQUISITES.get(info.category, [])
-        if not pre:
+        req = mask.REQUIRED.get(info.category, {})
+        if not req:
             return 1.0
-        return max(0.25, min(1.0, min(self.true[p] for p in pre) / 0.7))
+        r = sum(w * min(1.0, self.true[p] / 0.7) for p, w in req.items()) / sum(req.values())
+        return max(0.25, r)
 
     def theta(self, info):
         base = core.logit(sum(w * self.true.get(k, 0.1) for k, w in info.vector.items()))
@@ -124,6 +127,7 @@ def run_episode(pool, persona, seed, params, steps=60, target=None, preset="abso
     """truth = {task_id: TaskInfo} se skutečnými vektory; None = stejné jako engine."""
     rng = random.Random(seed * 7919 + 13)
     student = SimStudent(persona, seed, preset)
+    true_start = {c: student.true[c] for c in TASK_CATEGORIES}
     mastery = core.initial_mastery(params, preset)
     hist = []
     by_id = {t.task_id: t for t in pool}
@@ -183,6 +187,8 @@ def run_episode(pool, persona, seed, params, steps=60, target=None, preset="abso
         "target_est_mastered": sum(mastery[c] >= params.mastery_threshold for c in tgt),
         "target_size": len(tgt),
         "categories_touched": len(cats),
+        # Přírůstek skutečné znalosti přes všech 49 kategorií (součet), nezávisle na cíli.
+        "gain_all": sum(student.true[c] - true_start[c] for c in TASK_CATEGORIES),
     }
     return ep
 

@@ -21,8 +21,9 @@ Výběr úlohy (IRT, 2PL):
   θ_úlohy = logit(Σ_k w_k · P_k)            schopnost studenta na skillech úlohy
   vyber min |b − (θ_úlohy + Δ)|             Δ = posun do zóny nejbližšího vývoje
   P(správně) = σ(a · (θ_úlohy − b))         očekávaná úspěšnost (do vysvětlení)
-Kandidáti jsou jen úlohy z kategorií, kam ukazuje průchod grafem (engine/mask.py):
-cíl, a když je zamčený, jeho nejbližší odemčené prerekvizity. Topic Boosting
+Kandidáti jsou jen úlohy z kategorií, které prošly maskou (engine/mask.py, prahy
+z tabulky masky kategorií): cíl, a když je zamčený, jeho nejbližší odemčené
+prerekvizity. Topic Boosting
 zasáhne, když student v ohnisku opakovaně chybuje: krok zpět na nejslabší
 prerekvizitu, případně snížení cílové obtížnosti.
 """
@@ -30,6 +31,7 @@ prerekvizitu, případně snížení cílové obtížnosti.
 import math
 import random
 from dataclasses import dataclass, field, asdict
+from typing import Optional
 
 from tasks.knowledge_weights import (
     KNOWLEDGE_WEIGHTS, TASK_CATEGORIES, TASK_PROPERTIES, TASK_TYPES, TASK_SKILLS,
@@ -52,7 +54,8 @@ class Params:
     learn_rate: float = 0.06          # T, učení z procvičení
     hint_factor: float = 0.5
     delta_zpd: float = 0.2            # Δ_Vygotsky
-    unlock_threshold: float = mask.UNLOCK_THRESHOLD
+    unlock_threshold: Optional[float] = None  # None = prahy z tabulky masky; číslo = jednotný práh (simulace)
+    unlock_scale: float = 1.0         # násobek prahů z tabulky (simulace citlivosti)
     mastery_threshold: float = mask.MASTERY_THRESHOLD
     stuck_window: int = 3             # tolik chyb za sebou v ohnisku spustí Topic Boosting
     boost_delta: float = -1.0         # posun cílové obtížnosti při boostu bez prerekvizit
@@ -95,7 +98,7 @@ def initial_mastery(params=None, preset="novacek"):
             if g in ("ss", "logika"):
                 m[c] = 0.92
             elif g in ("funkce", "limita"):
-                m[c] = 0.7
+                m[c] = 0.8
             else:
                 m[c] = 0.2
         for w in TASK_PROPERTIES + TASK_SKILLS + TASK_TYPES:
@@ -106,7 +109,7 @@ def initial_mastery(params=None, preset="novacek"):
 PRESETS = {
     "novacek": "Nováček (vše 0,1)",
     "absolvent_ss": "Absolvent SŠ (SŠ kategorie 0,75)",
-    "pokrocily": "Pokročilý (SŠ zvládnutá, funkce a limity 0,7)",
+    "pokrocily": "Pokročilý (SŠ zvládnutá, funkce a limity 0,8)",
 }
 
 
@@ -230,14 +233,18 @@ class Selection:
         return asdict(self)
 
 
-def _mask_view(mastery, pool, threshold=mask.UNLOCK_THRESHOLD):
+def _mask_args(params):
+    return {"threshold": params.unlock_threshold, "scale": params.unlock_scale}
+
+
+def _mask_view(mastery, pool, params):
     """Kategorie bez jediné úlohy nejde procvičit, maska ji proto přeskočí:
     je splněná, právě když jsou splněné její prerekvizity (stav se dědí grafem)."""
     practicable = {t.category for t in pool}
     view = dict(mastery)
     for c in sorted(TASK_CATEGORIES, key=mask.depth_of):
         if c not in practicable:
-            view[c] = 1.0 if mask.is_unlocked(c, view, threshold) else 0.0
+            view[c] = 1.0 if mask.is_unlocked(c, view, **_mask_args(params)) else 0.0
     return view, practicable
 
 
@@ -250,26 +257,28 @@ def select_next(pool, mastery, history, target=None, params=None, rng=None):
     """Vybere další úlohu. history = [{task_id, category, correct}, ...] v pořadí."""
     params = params or Params()
     rng = rng or random.Random()
-    view, practicable = _mask_view(mastery, pool, params.unlock_threshold)
-    thr_u, thr_m = params.unlock_threshold, params.mastery_threshold
+    view, practicable = _mask_view(mastery, pool, params)
+    mk, thr_m = _mask_args(params), params.mastery_threshold
 
     goals = [c for c in curriculum_order(resolve_target(target))
              if c in practicable and mastery.get(c, params.p0) < thr_m]
-    sel = Selection(unlocked=sum(1 for c in practicable if mask.is_unlocked(c, view, thr_u)))
+    sel = Selection(unlocked=sum(1 for c in practicable if mask.is_unlocked(c, view, **mk)))
     if not goals:
         sel.reason, sel.reason_text = "done", "Cíl je zvládnutý: všechny jeho kategorie mají P ≥ %.2f." % thr_m
         return sel
 
     goal = goals[0]
     sel.goal = goal
-    focus = [c for c in mask.frontier_towards(goal, view, thr_u) if c in practicable]
+    focus = [c for c in mask.frontier_towards(goal, view, **mk) if c in practicable]
     if focus == [goal]:
         reason = "target"
         text = f"Cíl „{goal}“ je odemčený, procvičuje se přímo."
     else:
         reason = "prerequisite"
-        sel.unmet = mask.unmet_prerequisites(goal, view, thr_u)
-        text = (f"Cíl „{goal}“ je zamčený maskou (nesplněno: {', '.join(sel.unmet)}). "
+        sel.unmet = mask.unmet_prerequisites(goal, view, **mk)
+        short = [f"{p} {round(view.get(p, 0.0) * 100)} % < {round(mask.need(goal, p, **mk) * 100)} %"
+                 for p in sel.unmet]
+        text = (f"Cíl „{goal}“ je zamčený maskou (nesplněno: {'; '.join(short)}). "
                 f"Průchod grafem vede přes: {', '.join(focus)}.")
 
     delta = params.delta_zpd
@@ -277,7 +286,9 @@ def select_next(pool, mastery, history, target=None, params=None, rng=None):
         last_cat = history[-1]["category"]
         # Chybuje i po kroku zpět: jdeme grafem o další krok níž.
         weakest = last_cat if last_cat not in focus else min(focus, key=lambda c: mastery.get(c, params.p0))
-        back = [p for p in mask.PREREQUISITES.get(weakest, []) if p in practicable]
+        # Krok zpět jen do kategorie, která sama prochází maskou.
+        back = [p for p in mask.PREREQUISITES.get(weakest, [])
+                if p in practicable and mask.is_unlocked(p, view, **mk)]
         if back:
             step = min(back, key=lambda c: mastery.get(c, params.p0))
             focus = [step]
@@ -330,7 +341,8 @@ def select_next(pool, mastery, history, target=None, params=None, rng=None):
 def category_snapshot(mastery, pool, params=None):
     """Stav kategorií pro vizualizaci grafu: P, zámek, zvládnutí, počet úloh."""
     params = params or Params()
-    view, practicable = _mask_view(mastery, pool, params.unlock_threshold)
+    view, practicable = _mask_view(mastery, pool, params)
+    mk = _mask_args(params)
     counts = {}
     for t in pool:
         counts[t.category] = counts.get(t.category, 0) + 1
@@ -342,9 +354,12 @@ def category_snapshot(mastery, pool, params=None):
             "group": WEIGHT_GROUPS[c],
             "p": round(p, 4),
             "tasks": counts.get(c, 0),
-            "unlocked": mask.is_unlocked(c, view, params.unlock_threshold),
+            "unlocked": mask.is_unlocked(c, view, **mk),
             "mastered": p >= params.mastery_threshold,
             "depth": mask.depth_of(c),
             "prereq": mask.PREREQUISITES[c],
+            "edges": mask.direct_prerequisites(c),
+            "requires": [dict(r, p=round(mastery.get(r["name"], params.p0), 4), empty=r["name"] not in practicable)
+                         for r in mask.requirements(c, view, **mk)],
         })
     return out

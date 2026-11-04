@@ -58,20 +58,53 @@ class WeightsTest(unittest.TestCase):
 
 
 class MaskTest(unittest.TestCase):
+    LVL = "Limita - LVL (krácení)"
+
     def test_graph_is_complete_dag(self):
         self.assertEqual(set(mask.PREREQUISITES), set(TASK_CATEGORIES))
         for c in TASK_CATEGORIES:
             mask.depth_of(c)
 
+    def test_table_values(self):
+        # Hodnoty z tabulky masky kategorií (J. Medková, 4. 11. 2026).
+        self.assertEqual(mask.REQUIRED[self.LVL]["Limita - VOAL (dosazení)"], 0.75)
+        self.assertEqual(mask.REQUIRED[self.LVL]["Funkce - Skládání/rozkládání"], 0.5)
+        self.assertEqual(mask.REQUIRED["SŠ - Nerovnice"], {"SŠ - Rovnice": 0.3})
+        self.assertEqual(mask.REQUIRED["Výroková logika"], {})
+        self.assertEqual(mask.REQUIRED["Derivace - Definice"], {})
+        self.assertIn("Monotonie a extrémy - kvadratická", mask.SKIPPED_ROWS)
+
+    def test_threshold_per_edge(self):
+        m = {c: 0.95 for c in TASK_CATEGORIES}
+        m["Funkce - Skládání/rozkládání"] = 0.5      # práh 50 → splněno
+        self.assertTrue(mask.is_unlocked(self.LVL, m))
+        m["Funkce - Skládání/rozkládání"] = 0.49
+        self.assertEqual(mask.unmet_prerequisites(self.LVL, m), ["Funkce - Skládání/rozkládání"])
+        m["Funkce - Skládání/rozkládání"] = 0.95
+        m["Limita - VOAL (dosazení)"] = 0.7           # práh 75 → nesplněno
+        self.assertFalse(mask.is_unlocked(self.LVL, m))
+        self.assertTrue(mask.is_unlocked(self.LVL, m, threshold=0.6))
+        self.assertTrue(mask.is_unlocked(self.LVL, m, threshold=0.0))
+
+    def test_scale(self):
+        self.assertAlmostEqual(mask.need(self.LVL, "Limita - VOAL (dosazení)", scale=0.8), 0.6)
+        self.assertAlmostEqual(mask.need(self.LVL, "Limita - VOAL (dosazení)", scale=1.5), mask.SCALE_CAP)
+
+    def test_direct_prerequisites_for_drawing(self):
+        self.assertEqual(mask.direct_prerequisites(self.LVL), ["Limita - VOAL (dosazení)"])
+        self.assertEqual(mask.direct_prerequisites("Derivace - Podíl"), ["Derivace - Součin"])
+
     def test_frontier_descends_to_unlocked(self):
         m = {c: 0.1 for c in TASK_CATEGORIES}
         m.update({"SŠ - Algebraické výrazy": 0.9, "SŠ - Elementární funkce": 0.9, "SŠ - Rovnice": 0.9})
-        self.assertEqual(mask.frontier_towards("Limita - LVL (krácení)", m), ["SŠ - Nerovnice"])
-        m["SŠ - Nerovnice"] = 0.9
-        self.assertEqual(mask.frontier_towards("Limita - LVL (krácení)", m), ["Funkce - Definiční obor"])
-        m["Funkce - Definiční obor"] = 0.7
-        m["Limita - VOAL (dosazení)"] = 0.7
-        self.assertEqual(mask.frontier_towards("Limita - LVL (krácení)", m), ["Limita - LVL (krácení)"])
+        self.assertEqual(mask.frontier_towards(self.LVL, m), ["Funkce - Aritmetika", "SŠ - Nerovnice"])
+        m.update({"SŠ - Nerovnice": 0.6, "Funkce - Aritmetika": 0.8})
+        self.assertEqual(mask.frontier_towards(self.LVL, m), ["Funkce - Definiční obor"])
+        m.update({"Funkce - Definiční obor": 0.8, "Funkce - Skládání/rozkládání": 0.5,
+                  "Funkce - Sudá/lichá": 0.5, "Funkce - Inverzní funkce": 0.5})
+        self.assertEqual(mask.frontier_towards(self.LVL, m), ["Limita - VOAL (dosazení)"])
+        m["Limita - VOAL (dosazení)"] = 0.75
+        self.assertEqual(mask.frontier_towards(self.LVL, m), [self.LVL])
 
 
 def make_pool():
@@ -173,13 +206,43 @@ class SelectTest(unittest.TestCase):
         self.assertEqual(sel.reason, "repeat")
 
     def test_topic_boosting_steps_back(self):
-        m = core.initial_mastery(preset="absolvent_ss")
-        m["Funkce - Aritmetika"] = 0.7
+        m = core.initial_mastery(preset="pokrocily")
+        m["Funkce - Aritmetika"] = 0.76
         target = "Derivace - Sčítání"
         hist = [{"task_id": f"{target}#{i}", "category": target, "correct": False} for i in range(3)]
         sel = core.select_next(self.pool, m, hist, target, rng=self.rng)
         self.assertEqual(sel.reason, "boost")
         self.assertEqual(sel.focus, ["Funkce - Aritmetika"])
+
+    def test_topic_boosting_never_enters_locked_category(self):
+        # Funkce - Definiční obor má P 0.6, ale sama je zamčená (SŠ - Nerovnice pod 50 %).
+        m = core.initial_mastery(preset="pokrocily")
+        m["SŠ - Nerovnice"] = 0.3
+        m["Funkce - Definiční obor"] = 0.76
+        target = "Derivace - Sčítání"
+        hist = [{"task_id": f"{target}#{i}", "category": target, "correct": False} for i in range(3)]
+        sel = core.select_next(self.pool, m, hist, target, rng=self.rng)
+        self.assertEqual(sel.reason, "boost")
+        self.assertNotIn("Funkce - Definiční obor", sel.focus)
+        self.assertTrue(all(mask.is_unlocked(c, m) for c in sel.focus))
+
+    def test_selected_task_always_passes_mask(self):
+        rng = random.Random(5)
+        for preset in core.PRESETS:
+            for target in [None, "group:limita", "group:derivace", "Průběh funkce", "Primitivní funkce - Per partes"]:
+                m = core.initial_mastery(preset=preset)
+                hist = []
+                for step in range(40):
+                    sel = core.select_next(self.pool, m, hist, target, rng=rng)
+                    if sel.task_id is None:
+                        break
+                    cat = sel.task_id.split("#")[0]
+                    view, _ = core._mask_view(m, self.pool, core.Params())
+                    self.assertTrue(mask.is_unlocked(cat, view), (preset, target, step, cat))
+                    ok = rng.random() < 0.5
+                    t = next(t for t in self.pool if t.task_id == sel.task_id)
+                    m, _ = core.update(m, t.vector, ok, 0.6, False, None, t.b)
+                    hist.append({"task_id": t.task_id, "category": cat, "correct": ok})
 
     def test_done_when_mastered(self):
         m = core.initial_mastery()
@@ -192,6 +255,13 @@ class SelectTest(unittest.TestCase):
         pool = [t for t in self.pool if t.category != "Limita - Jednostranné limity"]
         m = core.initial_mastery()
         cats = {c["name"]: c for c in core.category_snapshot(m, pool)}
+        self.assertFalse(cats["Spojitost - Spojitost"]["unlocked"])
+        # Jednostranné limity nemají úlohy: jejich požadavek se splní, když jsou splněné jejich prerekvizity.
+        m = core.initial_mastery(preset="pokrocily")
+        m["Limita - Jednostranné limity"] = 0.1
+        cats = {c["name"]: c for c in core.category_snapshot(m, pool)}
+        self.assertTrue(cats["Spojitost - Spojitost"]["unlocked"])
+        cats = {c["name"]: c for c in core.category_snapshot(m, self.pool)}
         self.assertFalse(cats["Spojitost - Spojitost"]["unlocked"])
 
 
