@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, Float, JSON
+from sqlalchemy import Column, String, Float, JSON, Integer, Boolean, ForeignKey, Index
 from sqlalchemy.orm import declarative_base
 
 Base = declarative_base()
@@ -77,7 +77,8 @@ class MathTask(Base):
     skills = Column(JSON, nullable=True)
 
     # Vektor vah znalostního grafu — dict {weight_name: int 0..100}.
-    # 61 možných vah definuje KNOWLEDGE_WEIGHTS v tasks/knowledge_weights.py.
+    # 79 možných vah definuje KNOWLEDGE_WEIGHTS v tasks/knowledge_weights.py.
+    # Výchozí hodnoty z anotace počítá engine/weights.py (70:20:10 VŠ, 50:30:20 SŠ).
     # Při řešení úlohy se přírůstek / úbytek znalosti distribuuje mezi
     # skill-komponenty v poměru těchto vah. Suma vah by se měla blížit 100 %.
     knowledge_vector = Column(JSON, nullable=True)
@@ -89,3 +90,44 @@ class MathTask(Base):
     # IRT parametry (zatím needitujeme přes UI, doplní expert / py-irt pilot).
     irt_difficulty = Column(Float, nullable=True)    # ±3
     irt_discrimination = Column(Float, nullable=True)  # ±2.5
+
+
+class LearnerProfile(Base):
+    """Student v adaptivním enginu (demo i budoucí Moodle).
+
+    learner_id přichází z URL (/learn/<id>), u Moodlu jeho identifikátor.
+    mastery je vektor P ∈ [0.01, 0.99] nad všemi 79 vahami KNOWLEDGE_WEIGHTS.
+    """
+    __tablename__ = "learner_profiles"
+
+    learner_id = Column(String, primary_key=True)
+    mastery = Column(JSON, nullable=False)
+    target = Column(String, nullable=True)       # kategorie, "group:<klíč>" nebo NULL = celé kurikulum
+    rule = Column(String, nullable=False, default="multiplicative")
+    preset = Column(String, nullable=True)
+    current_task_id = Column(String, nullable=True)
+    current_selection = Column(JSON, nullable=True)
+    created_at = Column(Float, nullable=False)
+    updated_at = Column(Float, nullable=False)
+
+
+class LearnerInteraction(Base):
+    """Jedna odpověď studenta. Z těchto logů půjde rekalibrace IRT a vah."""
+    __tablename__ = "learner_interactions"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    learner_id = Column(String, ForeignKey("learner_profiles.learner_id", ondelete="CASCADE"), nullable=False)
+    task_id = Column(String, nullable=False)
+    category = Column(String, nullable=True)
+    ts = Column(Float, nullable=False)
+    time_spent = Column(Float, nullable=True)
+    correct = Column(Boolean, nullable=False)
+    confidence = Column(Float, nullable=False)
+    hint = Column(Boolean, nullable=False, default=False)
+    answers = Column(JSON, nullable=True)        # co student zadal, po výsledcích
+    rule = Column(String, nullable=False)
+    vector = Column(JSON, nullable=False)        # normalizované váhy úlohy v okamžiku odpovědi
+    changes = Column(JSON, nullable=False)       # {váha: [P_před, P_po]}
+    selection = Column(JSON, nullable=True)      # proč engine úlohu vybral
+
+    __table_args__ = (Index("ix_learner_interactions_learner_ts", "learner_id", "ts"),)

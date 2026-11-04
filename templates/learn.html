@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AdaptMath: adaptivní učení</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<script src="https://unpkg.com/mathlive@0.111.1/mathlive.min.js"></script>
+<script src="https://unpkg.com/@cortex-js/compute-engine@0.169.2/dist/umd-min/compute-engine.cjs"></script>
+<script src="{{ url_for('static', filename='learn_eval.js') }}"></script>
+<style>
+:root {
+    --accent: #f37021; --accent-dark: #d95e16;
+    --page: #f4f6f8; --surface: #ffffff; --surface-2: #f8f9fa;
+    --ink: #0b0b0b; --ink-2: #52514e; --muted: #898781;
+    --grid: #e1e0d9; --axis: #c3c2b7; --border: rgba(11,11,11,0.10);
+    --good: #0ca30c; --good-text: #006300; --critical: #d03b3b; --warning: #fab219;
+    --seq-100: #cde2fb; --seq-200: #9ec5f4; --seq-300: #6da7ec; --seq-400: #3987e5;
+    --seq-450: #2a78d6; --seq-500: #256abf; --seq-600: #184f95; --seq-700: #0d366b;
+    --up: #2a78d6; --down: #e34948;
+    --path: #eb6834;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+a { color: var(--accent-dark); }
+.wrap { max-width: 1440px; margin: 0 auto; padding: 14px 16px 40px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.card h2 { margin: 0 0 10px; font-size: 15px; font-weight: 650; }
+.card h2 small { color: var(--muted); font-weight: 400; margin-left: 6px; }
+.muted { color: var(--muted); }
+code { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; background: var(--surface-2); padding: 1px 5px; border-radius: 4px; }
+
+/* Horní lišta */
+.topbar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin-bottom: 14px; }
+.topbar h1 { font-size: 18px; margin: 0; }
+.topbar h1 span { color: var(--accent); }
+.topbar .ctl { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); }
+.topbar select { font: inherit; padding: 5px 6px; border: 1px solid var(--axis); border-radius: 6px; background: var(--surface); max-width: 260px; }
+.topbar .spacer { flex: 1; }
+.btn { font: inherit; border: 1px solid var(--axis); background: var(--surface); padding: 6px 12px; border-radius: 7px; cursor: pointer; color: var(--ink); }
+.btn:hover { background: var(--surface-2); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.btn.primary:hover { background: var(--accent-dark); }
+.btn:disabled { opacity: .5; cursor: default; }
+
+.stats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px 14px; min-width: 120px; }
+.stat b { display: block; font-size: 20px; font-weight: 650; }
+.stat span { font-size: 12px; color: var(--ink-2); }
+
+.row { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 14px; margin-bottom: 14px; }
+@media (max-width: 1000px) { .row { grid-template-columns: 1fr; } }
+.stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+/* Úloha */
+.task-meta { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 13px; color: var(--ink-2); margin-bottom: 8px; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); font-size: 12px; color: var(--ink-2); }
+.task-content { background: var(--surface-2); border-left: 4px solid var(--accent); padding: 14px 16px; border-radius: 6px; font-size: 18px; overflow-x: auto; margin-bottom: 12px; }
+.res { margin: 10px 0; }
+.res .lbl { margin-bottom: 4px; }
+math-field { display: block; width: 100%; font-size: 20px; border: 1px solid var(--axis); border-radius: 6px; padding: 4px 6px; }
+.mc-opt { display: flex; gap: 8px; align-items: center; padding: 5px 8px; border: 1px solid var(--border); border-radius: 6px; margin: 4px 0; cursor: pointer; }
+.mc-opt:hover { background: var(--surface-2); }
+textarea { width: 100%; min-height: 70px; font: inherit; }
+.answer-tools { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; align-items: center; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--grid); }
+.conf { display: flex; align-items: center; gap: 10px; }
+.conf input { flex: 1; }
+.conf output { font-weight: 650; min-width: 34px; text-align: right; }
+.actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.feedback { margin-top: 12px; padding: 10px 12px; border-radius: 8px; display: none; }
+.feedback.ok { display: block; background: #e8f5e8; border: 1px solid #bfe3bf; }
+.feedback.no { display: block; background: #fbeaea; border: 1px solid #f0c4c4; }
+.feedback .expected { margin-top: 6px; font-size: 14px; }
+
+.vec { display: grid; grid-template-columns: minmax(0, 1fr) 120px 38px; gap: 3px 8px; align-items: center; font-size: 12.5px; }
+.vec .bar { height: 8px; background: var(--grid); border-radius: 4px; overflow: hidden; }
+.vec .bar i { display: block; height: 100%; background: var(--seq-450); border-radius: 0 4px 4px 0; }
+.vec .num { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+details.vecbox { margin-top: 10px; }
+details.vecbox summary { cursor: pointer; color: var(--ink-2); font-size: 13px; }
+
+/* Proč tahle úloha */
+.reason { display: inline-block; font-weight: 650; font-size: 12px; padding: 2px 9px; border-radius: 999px; color: #fff; margin-bottom: 6px; }
+.reason.target { background: var(--seq-500); }
+.reason.prerequisite { background: var(--path); }
+.reason.boost { background: var(--critical); }
+.reason.repeat, .reason.done, .reason.advance { background: var(--ink-2); }
+.kv { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+.kv div { background: var(--surface-2); border-radius: 8px; padding: 6px 10px; }
+.kv b { display: block; font-size: 17px; font-variant-numeric: tabular-nums; }
+.kv span { font-size: 11.5px; color: var(--ink-2); }
+table.tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+table.tbl th { text-align: left; font-weight: 600; color: var(--ink-2); border-bottom: 1px solid var(--axis); padding: 4px 6px; }
+table.tbl td { border-bottom: 1px solid var(--grid); padding: 4px 6px; vertical-align: top; }
+table.tbl td.n { text-align: right; font-variant-numeric: tabular-nums; }
+.delta-up { color: var(--good-text); font-weight: 600; }
+.delta-down { color: var(--critical); font-weight: 600; }
+.chg { display: grid; grid-template-columns: minmax(0, 1fr) 44px 150px 92px; gap: 4px 8px; align-items: center; font-size: 12.5px; }
+.chg .track { position: relative; height: 10px; background: var(--grid); border-radius: 5px; }
+.chg .track i { position: absolute; top: 0; bottom: 0; border-radius: 5px; }
+.chg .track i.base { background: var(--seq-300); left: 0; }
+.chg .track i.gain { background: var(--up); }
+.chg .track i.loss { background: var(--down); opacity: .55; }
+.chg .head { font-size: 11.5px; color: var(--muted); }
+
+/* Graf */
+.graph-wrap { overflow-x: auto; }
+#graph { display: block; width: 100%; min-width: 1100px; height: auto; }
+#graph text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+.node { cursor: pointer; }
+.node:hover rect.box { stroke: var(--ink); stroke-width: 2; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; font-size: 12px; color: var(--ink-2); margin-bottom: 8px; }
+.legend .ramp { display: inline-flex; vertical-align: middle; border-radius: 3px; overflow: hidden; margin: 0 4px; }
+.legend .ramp i { width: 16px; height: 10px; display: block; }
+.legend .sw { display: inline-block; width: 14px; height: 10px; border-radius: 3px; vertical-align: middle; margin-right: 4px; }
+
+.others { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 22px; }
+@media (max-width: 1000px) { .others { grid-template-columns: 1fr; } }
+.others h3 { font-size: 12.5px; margin: 6px 0 2px; color: var(--ink-2); font-weight: 600; grid-column: 1 / -1; }
+.oitem { display: grid; grid-template-columns: minmax(0, 1fr) 70px 34px; gap: 8px; align-items: center; font-size: 12.5px; }
+.oitem > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.oitem .bar { height: 8px; background: var(--grid); border-radius: 4px; overflow: hidden; }
+.oitem .bar i { display: block; height: 100%; background: var(--seq-450); }
+.oitem.hot { font-weight: 650; }
+
+.autopilot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.autopilot select { font: inherit; padding: 5px; border-radius: 6px; border: 1px solid var(--axis); }
+.tip { position: fixed; pointer-events: none; background: var(--ink); color: #fff; font-size: 12px; padding: 7px 9px; border-radius: 6px; max-width: 340px; display: none; z-index: 10; line-height: 1.4; }
+.ok-ico { color: var(--good-text); font-weight: 700; }
+.no-ico { color: var(--critical); font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="topbar">
+    <h1>Adapt<span>Math</span> · adaptivní učení</h1>
+    <div class="ctl">Student <code id="learner-id"></code></div>
+    <label class="ctl">Cíl
+        <select id="target-select">
+            <option value="">Celé kurikulum</option>
+            <optgroup label="Skupiny">
+            {% for key, label in groups.items() if key not in ('vlasnosti', 'typ', 'dovednosti') %}
+                <option value="group:{{ key }}">{{ label }}</option>
+            {% endfor %}
+            </optgroup>
+            <optgroup label="Kategorie">
+            {% for c in categories %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+            </optgroup>
+        </select>
+    </label>
+    <label class="ctl">Pravidlo
+        <select id="rule-select">
+            <option value="multiplicative">multiplikativní</option>
+            <option value="additive">aditivní (původní)</option>
+        </select>
+    </label>
+    <div class="spacer"></div>
+    <label class="ctl">Start
+        <select id="preset-select">
+            {% for key, label in presets.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+        </select>
+    </label>
+    <button class="btn" id="reset-btn" title="Smaže historii a začne znovu s vybraným startovním profilem">Začít znovu</button>
+    <a class="ctl" href="{{ url_for('learn.learn_start') }}">Jiný student</a>
+</div>
+
+<div class="stats" id="stats"></div>
+
+<div class="row">
+    <div class="stack">
+        <div class="card" id="task-card">
+            <h2>Úloha</h2>
+            <div class="task-meta" id="task-meta"></div>
+            <div class="task-content" id="task-content"></div>
+            <div id="answer-area"></div>
+            <div class="answer-tools">
+                <div class="conf">
+                    <span class="muted">Jistota</span>
+                    <span class="muted" style="font-size:12px">hádám</span>
+                    <input type="range" id="confidence" min="0" max="1" step="0.1" value="0.5">
+                    <span class="muted" style="font-size:12px">vím jistě</span>
+                    <output id="confidence-out">0.5</output>
+                </div>
+                <label><input type="checkbox" id="hint"> Použil(a) jsem nápovědu</label>
+            </div>
+            <div class="actions">
+                <button class="btn primary" id="submit-btn">Odeslat odpověď</button>
+                <button class="btn" id="dontknow-btn" title="Počítá se jako chybná odpověď s jistotou 0">Nevím</button>
+                <button class="btn primary" id="next-btn" style="display:none">Další úloha →</button>
+            </div>
+            <div class="feedback" id="feedback"></div>
+            <details class="vecbox" id="vecbox">
+                <summary>Co úloha trénuje (vektor vah)</summary>
+                <div class="vec" id="task-vector" style="margin-top:8px"></div>
+            </details>
+        </div>
+        <div class="card">
+            <h2>Simulovaný student <small>autopilot pro předvedení</small></h2>
+            <div class="autopilot">
+                <select id="persona-select">
+                    {% for key, label in personas.items() %}<option value="{{ key }}" {% if key == 'prumerny' %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+                <button class="btn" data-steps="1">1 krok</button>
+                <button class="btn" data-steps="10">10 kroků</button>
+                <button class="btn" id="play-btn">▶ Průběžně</button>
+                <span class="muted" id="autopilot-status"></span>
+            </div>
+            <p class="muted" style="margin:8px 0 0;font-size:12.5px">Agent má skrytou skutečnou znalost a odpovídá podle IRT. V grafu se pak u kategorií ukáže i jeho skutečná znalost (černá ryska), takže je vidět, jak přesně ji engine odhaduje.</p>
+        </div>
+    </div>
+    <div class="stack">
+        <div class="card" id="why-card">
+            <h2>Proč právě tahle úloha</h2>
+            <div id="why"></div>
+        </div>
+        <div class="card" id="change-card">
+            <h2>Co se změnilo po poslední odpovědi</h2>
+            <div id="changes"><p class="muted">Zatím žádná odpověď.</p></div>
+        </div>
+    </div>
+</div>
+
+<div class="card" style="margin-bottom:14px">
+    <h2>Znalostní graf <small>49 kategorií, šipka vede od prerekvizity; kliknutím na kategorii ji nastavíte jako cíl</small></h2>
+    <div class="legend" id="legend"></div>
+    <div class="graph-wrap"><svg id="graph" role="img" aria-label="Znalostní graf kategorií se stavem znalostí studenta"></svg></div>
+</div>
+
+<div class="row">
+    <div class="card">
+        <h2>Vlastnosti, typy a dovednosti <small>sdílené napříč kategoriemi</small></h2>
+        <div class="others" id="others"></div>
+    </div>
+    <div class="card">
+        <h2>Historie odpovědí <small>posledních 30</small></h2>
+        <div style="max-height:420px;overflow:auto"><table class="tbl" id="history"></table></div>
+    </div>
+</div>
+
+</div>
+<div class="tip" id="tip"></div>
+
+<script id="state-data" type="application/json">{{ state | tojson }}</script>
+<script>
+const URLS = {
+    state:  {{ url_for('learn.api_state', learner_id='__ID__') | tojson }},
+    answer: {{ url_for('learn.api_answer', learner_id='__ID__') | tojson }},
+    reset:  {{ url_for('learn.api_reset', learner_id='__ID__') | tojson }},
+    target: {{ url_for('learn.api_target', learner_id='__ID__') | tojson }},
+    autopilot: {{ url_for('learn.api_autopilot', learner_id='__ID__') | tojson }},
+};
+let STATE = JSON.parse(document.getElementById('state-data').textContent);
+const ID = STATE.learner_id;
+const url = k => URLS[k].replace('__ID__', encodeURIComponent(ID));
+let shownAt = Date.now();
+let pendingState = null;      // stav s další úlohou, který se ukáže po „Další úloha“
+let truth = null;             // skutečná znalost simulovaného studenta (autopilot)
+let playing = null;
+
+const GROUP_COLUMNS = [
+    { title: 'SŠ a logika', groups: ['ss', 'logika'] },
+    { title: 'Funkce', groups: ['funkce'] },
+    { title: 'Limita', groups: ['limita'] },
+    { title: 'Spojitost', groups: ['spojitost'] },
+    { title: 'Derivace', groups: ['derivace'] },
+    { title: 'Průběh funkce', groups: ['monotonie', 'konvex', 'prubeh'] },
+    { title: 'Primitivní funkce', groups: ['pf'] },
+    { title: 'Určitý integrál', groups: ['ui'] },
+];
+const SEQ = ['--seq-100', '--seq-200', '--seq-300', '--seq-400', '--seq-450', '--seq-500', '--seq-600', '--seq-700']
+    .map(v => getComputeStyle(v));
+function getComputeStyle(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function seqColor(p) { return SEQ[Math.min(SEQ.length - 1, Math.floor(p * SEQ.length))]; }
+function inkOn(p) { return p >= 0.5 ? '#ffffff' : '#0b0b0b'; }
+const pct = p => Math.round(p * 100);
+const fmt = (x, d = 2) => (x === null || x === undefined) ? '–' : Number(x).toFixed(d).replace('.', ',');
+const DIFF = { '-2': 'Lehká', '0': 'Střední', '2': 'Těžká' };
+function shortName(n) {
+    return n.replace(/^(SŠ|Funkce|Limita|Spojitost|Derivace|Primitivní funkce|Určitý integrál) - /, '');
+}
+
+async function api(kind, body) {
+    const res = await fetch(url(kind), {
+        method: body === undefined ? 'GET' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+    return data;
+}
+
+/* ---------------- Vykreslení ---------------- */
+
+function renderAll(st, opts = {}) {
+    STATE = st;
+    document.getElementById('learner-id').textContent = st.learner_id;
+    document.getElementById('target-select').value = st.target || '';
+    document.getElementById('rule-select').value = st.rule;
+    document.getElementById('preset-select').value = st.preset || 'novacek';
+    renderStats(st);
+    if (!opts.keepTask) {
+        renderTask(st);
+        renderWhy(st.selection, st);
+    }
+    renderChanges(st.last);
+    renderGraph(st);
+    renderOthers(st);
+    renderHistory(st);
+}
+
+function renderStats(st) {
+    const s = st.stats;
+    const items = [
+        [s.answered, 'odpovědí'],
+        [s.accuracy === null ? '–' : pct(s.accuracy) + ' %', 'úspěšnost'],
+        [s.mastered + ' / ' + s.practicable, 'zvládnutých kategorií'],
+        [s.unlocked + ' / ' + s.practicable, 'odemčených kategorií'],
+        [st.target_label, 'cíl'],
+        [st.rule === 'additive' ? 'aditivní' : 'multiplikativní', 'pravidlo aktualizace'],
+    ];
+    document.getElementById('stats').innerHTML = items.map(([v, l]) =>
+        `<div class="stat"><b>${escapeHtml(v)}</b><span>${l}</span></div>`).join('');
+}
+
+function renderTask(st) {
+    const t = st.task;
+    const meta = document.getElementById('task-meta');
+    const content = document.getElementById('task-content');
+    const area = document.getElementById('answer-area');
+    document.getElementById('feedback').className = 'feedback';
+    document.getElementById('submit-btn').style.display = '';
+    document.getElementById('dontknow-btn').style.display = '';
+    document.getElementById('next-btn').style.display = 'none';
+    document.getElementById('hint').checked = false;
+    if (!t) {
+        meta.innerHTML = '';
+        content.innerHTML = '<em>Pro zvolený cíl není co procvičovat: cíl je zvládnutý. Zvolte jiný cíl.</em>';
+        area.innerHTML = '';
+        document.getElementById('submit-btn').style.display = 'none';
+        document.getElementById('dontknow-btn').style.display = 'none';
+        document.getElementById('task-vector').innerHTML = '';
+        return;
+    }
+    meta.innerHTML = `<code>${escapeHtml(t.task_id)}</code>
+        <span class="pill">${escapeHtml(t.category)}</span>
+        <span class="pill">obtížnost ${DIFF[String(t.b)] || fmt(t.b, 1)} (b = ${fmt(t.b, 1)})</span>`;
+    content.innerHTML = renderTaskContent(t.content_latex);
+    area.innerHTML = '';
+    (t.results || []).forEach((r, i) => {
+        const div = document.createElement('div');
+        div.className = 'res';
+        const lbl = r.label_latex ? `<div class="lbl">${renderInlineLatex(r.label_latex)}</div>` : '';
+        if (r.type === 'multiple_choice') {
+            div.innerHTML = lbl + (r.options || []).map(o => `
+                <label class="mc-opt"><input type="radio" name="mc-${i}" value="${escapeHtml(o.key)}">
+                <span>${renderInlineLatex(o.label_latex || '')}</span></label>`).join('');
+        } else if (r.type === 'open_text') {
+            div.innerHTML = lbl + '<textarea data-role="input" placeholder="Vaše odpověď…"></textarea>';
+        } else {
+            div.innerHTML = lbl + '<math-field data-role="input"></math-field>';
+        }
+        area.appendChild(div);
+    });
+    renderKaTeXIn(content);
+    renderKaTeXIn(area);
+    document.getElementById('task-vector').innerHTML = t.vector.map(v => `
+        <span title="${escapeHtml(v.name)}">${escapeHtml(v.name)}</span>
+        <span class="bar"><i style="width:${(v.w * 100).toFixed(1)}%"></i></span>
+        <span class="num">${pct(v.w)} %</span>`).join('');
+    shownAt = Date.now();
+    const first = area.querySelector('math-field');
+    if (first) setTimeout(() => first.focus(), 60);
+}
+
+const REASON_LABEL = {
+    target: 'Cíl', prerequisite: 'Průchod grafem k cíli', boost: 'Topic Boosting',
+    repeat: 'Opakování', done: 'Hotovo', advance: 'Postup',
+};
+
+function renderWhy(sel, st) {
+    const el = document.getElementById('why');
+    if (!sel || !sel.reason) { el.innerHTML = '<p class="muted">Engine zatím nevybíral.</p>'; return; }
+    const pexp = sel.p_expected;
+    el.innerHTML = `
+        <span class="reason ${sel.reason}">${REASON_LABEL[sel.reason] || sel.reason}</span>
+        <div>${escapeHtml(sel.reason_text)}</div>
+        ${sel.task_id ? `
+        <div class="kv">
+            <div><b>${fmt(sel.theta)}</b><span>θ studenta na skillech úlohy</span></div>
+            <div><b>${fmt(sel.target_b)}</b><span>cílová obtížnost θ + Δ</span></div>
+            <div><b>${fmt(sel.b, 1)}</b><span>obtížnost úlohy b</span></div>
+            <div><b>${pexp === null ? '–' : pct(pexp) + ' %'}</b><span>očekávaná úspěšnost σ(a(θ − b))</span></div>
+        </div>
+        <div class="muted" style="font-size:12.5px">Ohnisko: ${sel.focus.map(escapeHtml).join(', ') || '–'} · kandidátů ${sel.candidates} · vybrána úloha s nejmenším |b − (θ + Δ)|, při shodě ta, která víc trénuje slabé skilly.</div>
+        ${sel.alternatives && sel.alternatives.length ? `
+        <details style="margin-top:8px"><summary class="muted" style="cursor:pointer;font-size:12.5px">Další kandidáti</summary>
+        <table class="tbl" style="margin-top:6px"><tr><th>Úloha</th><th>Kategorie</th><th>b</th><th>θ</th><th>skóre</th></tr>
+        ${sel.alternatives.map(a => `<tr><td><code>${escapeHtml(a.task_id)}</code></td><td>${escapeHtml(a.category)}</td>
+            <td class="n">${fmt(a.b, 1)}</td><td class="n">${fmt(a.theta)}</td><td class="n">${fmt(a.score, 3)}</td></tr>`).join('')}
+        </table></details>` : ''}` : ''}`;
+}
+
+function renderChanges(last) {
+    const el = document.getElementById('changes');
+    if (!last) return;
+    const head = `<p style="margin:0 0 8px">${last.correct ? '<span class="ok-ico">✓ Správně</span>' : '<span class="no-ico">✗ Chybně</span>'}
+        · úloha <code>${escapeHtml(last.task_id)}</code> · jistota ${fmt(last.confidence, 1)}${last.hint ? ' · s nápovědou' : ''}</p>`;
+    const rows = last.changes.map(c => {
+        const d = c.after - c.before;
+        const lo = Math.min(c.before, c.after), hi = Math.max(c.before, c.after);
+        return `<span title="${escapeHtml(c.name)}">${escapeHtml(c.name)}</span>
+            <span class="num muted" style="text-align:right">${pct(c.w)} %</span>
+            <span class="track"><i class="base" style="width:${lo * 100}%"></i>
+                <i class="${d >= 0 ? 'gain' : 'loss'}" style="left:${lo * 100}%;width:${Math.max(0.6, (hi - lo) * 100)}%"></i></span>
+            <span class="num">${fmt(c.before)} → <b>${fmt(c.after)}</b> <span class="${d >= 0 ? 'delta-up' : 'delta-down'}">${d >= 0 ? '+' : '−'}${fmt(Math.abs(d))}</span></span>`;
+    }).join('');
+    el.innerHTML = head + `<div class="chg"><span class="head">váha</span><span class="head" style="text-align:right">podíl</span><span class="head">P před → po</span><span class="head"></span>${rows}</div>
+        <p class="muted" style="font-size:12px;margin:8px 0 0">Přírůstek či úbytek se rozdělí podle podílu váhy v úloze: kategorie nese největší díl, vlastnosti a dovednosti menší.</p>`;
+}
+
+function renderGraph(st) {
+    const svg = document.getElementById('graph');
+    const W = 176, H = 40, CX = 204, RY = 48, TOP = 34, LEFT = 30;
+    const byName = {};
+    st.categories.forEach(c => byName[c.name] = c);
+    const pos = {};
+    let maxRows = 0;
+    GROUP_COLUMNS.forEach((col, ci) => {
+        const items = st.categories.filter(c => col.groups.includes(c.group));
+        items.forEach((c, ri) => { pos[c.name] = { x: LEFT + ci * CX, y: TOP + ri * RY }; });
+        maxRows = Math.max(maxRows, items.length);
+    });
+    const width = LEFT + GROUP_COLUMNS.length * CX;
+    const height = TOP + maxRows * RY + 8;
+    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+
+    const sel = st.selection || {};
+    const focus = new Set(sel.focus || []);
+    const goal = sel.goal;
+    const path = new Set([...(sel.unmet || []), ...focus, goal].filter(Boolean));
+    let out = '<defs><marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#c3c2b7"/></marker>'
+        + '<marker id="arr-hot" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#eb6834"/></marker>'
+        + '<pattern id="locked" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#f0efec"/><line x1="0" y1="0" x2="0" y2="6" stroke="#e1e0d9" stroke-width="3"/></pattern></defs>';
+
+    GROUP_COLUMNS.forEach((col, ci) => {
+        out += `<text x="${LEFT + ci * CX + W / 2}" y="18" text-anchor="middle" font-size="12.5" font-weight="600" fill="#52514e">${col.title}</text>`;
+    });
+
+    // Hrany
+    st.categories.forEach(c => {
+        c.prereq.forEach(p => {
+            const a = pos[p], b = pos[c.name];
+            if (!a || !b) return;
+            const hot = path.has(p) && path.has(c.name) && !byName[p].mastered;
+            let d;
+            if (Math.abs(a.x - b.x) < 1) {
+                const x = a.x - 2, y1 = a.y + H / 2, y2 = b.y + H / 2;
+                d = `M${x},${y1} C${x - 22},${y1} ${x - 22},${y2} ${x - 1},${y2}`;
+            } else if (a.x < b.x) {
+                const x1 = a.x + W, y1 = a.y + H / 2, x2 = b.x - 2, y2 = b.y + H / 2, m = (x2 - x1) / 2;
+                d = `M${x1},${y1} C${x1 + m},${y1} ${x2 - m},${y2} ${x2},${y2}`;
+            } else {
+                const x1 = a.x, y1 = a.y + H / 2, x2 = b.x + W + 2, y2 = b.y + H / 2, m = (x1 - x2) / 2;
+                d = `M${x1},${y1} C${x1 - m},${y1} ${x2 + m},${y2} ${x2},${y2}`;
+            }
+            out += `<path d="${d}" fill="none" stroke="${hot ? '#eb6834' : '#d6d5cf'}" stroke-width="${hot ? 2.2 : 1.2}" marker-end="url(#${hot ? 'arr-hot' : 'arr'})" ${hot ? '' : 'opacity="0.9"'}/>`;
+        });
+    });
+
+    // Uzly
+    st.categories.forEach(c => {
+        const q = pos[c.name];
+        if (!q) return;
+        const empty = c.tasks === 0;
+        const locked = !c.unlocked;
+        const fill = empty ? '#ffffff' : locked ? 'url(#locked)' : seqColor(c.p);
+        const ink = (empty || locked) ? '#52514e' : inkOn(c.p);
+        const isFocus = focus.has(c.name), isGoal = c.name === goal;
+        const stroke = isFocus ? '#eb6834' : isGoal ? '#0b0b0b' : (empty ? '#d6d5cf' : 'rgba(11,11,11,0.18)');
+        const sw = isFocus ? 3 : isGoal ? 2 : 1;
+        const dash = (locked || empty) ? 'stroke-dasharray="4 3"' : '';
+        const label = shortName(c.name);
+        const lab = label.length > 24 ? label.slice(0, 23) + '…' : label;
+        const icon = c.mastered && !empty ? '✓ ' : locked && !empty ? '🔒 ' : '';
+        out += `<g class="node" data-name="${escapeHtml(c.name)}">
+            <rect class="box" x="${q.x}" y="${q.y}" width="${W}" height="${H}" rx="7" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" ${dash}/>
+            ${c.mastered && !empty ? `<rect x="${q.x + 3}" y="${q.y + 3}" width="5" height="${H - 6}" rx="2" fill="#0ca30c"/>` : ''}
+            <text x="${q.x + 12}" y="${q.y + 17}" font-size="12" font-weight="${isFocus || isGoal ? 700 : 500}" fill="${ink}">${icon}${escapeHtml(lab)}</text>
+            <text x="${q.x + 12}" y="${q.y + 32}" font-size="11" fill="${ink}" opacity="0.85">${empty ? 'bez úloh' : 'P ' + fmt(c.p) + ' · ' + c.tasks + ' úloh'}</text>
+            ${isGoal ? `<text x="${q.x + W - 8}" y="${q.y + 15}" font-size="12" text-anchor="end" fill="${ink}">★</text>` : ''}
+            ${truth && truth[c.name] !== undefined && !empty ? `<line x1="${q.x + 6 + truth[c.name] * (W - 12)}" x2="${q.x + 6 + truth[c.name] * (W - 12)}" y1="${q.y + H - 7}" y2="${q.y + H + 3}" stroke="#0b0b0b" stroke-width="2.5"/>
+                <rect x="${q.x + 6}" y="${q.y + H - 3}" width="${W - 12}" height="2" fill="${ink}" opacity="0.25"/>` : ''}
+        </g>`;
+    });
+    svg.innerHTML = out;
+
+    svg.querySelectorAll('.node').forEach(g => {
+        const c = byName[g.dataset.name];
+        g.addEventListener('mousemove', e => showTip(e, `<b>${escapeHtml(c.name)}</b><br>
+            P = ${fmt(c.p, 3)}${truth && truth[c.name] !== undefined ? ` · skutečnost (agent) ${fmt(truth[c.name], 3)}` : ''}<br>
+            ${c.tasks} úloh v bance · ${c.tasks === 0 ? 'bez úloh, maska ji přeskakuje' : c.unlocked ? 'odemčená' : 'zamčená maskou'}${c.mastered ? ' · zvládnutá' : ''}<br>
+            Prerekvizity: ${c.prereq.length ? c.prereq.map(p => escapeHtml(shortName(p)) + ' (' + fmt(byName[p].p) + ')').join(', ') : 'žádné'}<br>
+            <span style="opacity:.75">Kliknutím nastavíte jako cíl.</span>`));
+        g.addEventListener('mouseleave', hideTip);
+        g.addEventListener('click', () => changeTarget(c.name));
+    });
+
+    const thr = st.params;
+    document.getElementById('legend').innerHTML = `
+        <span>Znalost P <span class="ramp">${SEQ.map(c => `<i style="background:${c}"></i>`).join('')}</span> 0 → 1</span>
+        <span><span class="sw" style="border:1px dashed #898781;background:repeating-linear-gradient(45deg,#f0efec 0 3px,#e1e0d9 3px 6px)"></span>🔒 zamčeno maskou (prerekvizity pod ${fmt(thr.unlock_threshold, 1)})</span>
+        <span><span class="sw" style="background:#0ca30c"></span>✓ zvládnuto (P ≥ ${fmt(thr.mastery_threshold, 1)})</span>
+        <span><span class="sw" style="border:3px solid #eb6834;background:#fff"></span>ohnisko výběru</span>
+        <span>★ aktuální mezicíl</span>
+        <span><span class="sw" style="background:#eb6834;height:3px"></span>cesta k cíli přes nesplněné prerekvizity</span>
+        ${truth ? '<span><span class="sw" style="background:#0b0b0b;width:3px"></span>skutečná znalost agenta</span>' : ''}`;
+}
+
+function renderOthers(st) {
+    const hot = new Set(((st.task && st.task.vector) || []).map(v => v.name));
+    const groups = [['vlasnosti', 'Vlastnosti'], ['typ', 'Typy'], ['dovednosti', 'Dovednosti']];
+    document.getElementById('others').innerHTML = groups.map(([g, label]) => `<h3>${label}</h3>` +
+        st.others.filter(o => o.group === g).map(o => `
+        <div class="oitem ${hot.has(o.name) ? 'hot' : ''}" title="${escapeHtml(o.name)}${hot.has(o.name) ? ' (trénuje aktuální úloha)' : ''}">
+            <span>${escapeHtml(o.name.replace(/^(Vlastnosti|Typ|Dovednosti) - /, ''))}${hot.has(o.name) ? ' ●' : ''}</span>
+            <span class="bar"><i style="width:${o.p * 100}%"></i></span>
+            <span class="num" style="text-align:right;font-variant-numeric:tabular-nums">${fmt(o.p)}</span>
+        </div>`).join('')).join('');
+}
+
+function renderHistory(st) {
+    const rows = st.history.map(h => {
+        const ch = h.cat_change;
+        const d = ch ? ch[1] - ch[0] : null;
+        return `<tr><td class="n">${h.n}</td><td><code>${escapeHtml(h.task_id)}</code></td><td>${escapeHtml(shortName(h.category || ''))}</td>
+            <td>${h.correct ? '<span class="ok-ico">✓</span>' : '<span class="no-ico">✗</span>'}</td>
+            <td class="n">${fmt(h.confidence, 1)}${h.hint ? ' · N' : ''}</td><td class="n">${fmt(h.b, 1)}</td>
+            <td class="n">${h.p_expected === null || h.p_expected === undefined ? '–' : pct(h.p_expected) + ' %'}</td>
+            <td>${REASON_LABEL[h.reason] || h.reason || ''}</td>
+            <td class="n">${ch ? fmt(ch[0]) + ' → ' + fmt(ch[1]) + ` <span class="${d >= 0 ? 'delta-up' : 'delta-down'}">${d >= 0 ? '+' : '−'}${fmt(Math.abs(d))}</span>` : ''}</td></tr>`;
+    }).join('');
+    document.getElementById('history').innerHTML = `<tr><th>#</th><th>Úloha</th><th>Kategorie</th><th></th><th>Jistota</th><th>b</th><th>Očekáváno</th><th>Důvod výběru</th><th>P kategorie</th></tr>` +
+        (rows || '<tr><td colspan="9" class="muted">Zatím bez odpovědí.</td></tr>');
+}
+
+function showTip(e, html) {
+    const tip = document.getElementById('tip');
+    tip.innerHTML = html;
+    tip.style.display = 'block';
+    const x = Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 8);
+    const y = Math.min(e.clientY + 14, window.innerHeight - tip.offsetHeight - 8);
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+}
+function hideTip() { document.getElementById('tip').style.display = 'none'; }
+
+/* ---------------- Akce ---------------- */
+
+async function submitAnswer(dontKnow) {
+    const t = STATE.task;
+    if (!t) return;
+    const btns = ['submit-btn', 'dontknow-btn'].map(id => document.getElementById(id));
+    btns.forEach(b => b.disabled = true);
+    try {
+        let correct = false, answers = [], evals = [];
+        if (!dontKnow) {
+            const blocks = document.querySelectorAll('#answer-area > .res');
+            for (let i = 0; i < t.results.length; i++) {
+                const r = t.results[i];
+                let val = '';
+                if (r.type === 'multiple_choice') {
+                    const s = blocks[i].querySelector(`input[name="mc-${i}"]:checked`);
+                    val = s ? s.value : '';
+                } else {
+                    const el = blocks[i].querySelector('[data-role="input"]');
+                    val = el ? (el.value || '') : '';
+                }
+                answers.push({ key: r.key, value: val });
+                evals.push(await evaluateResult(r, val));
+            }
+            if (answers.every(a => !a.value)) {
+                alert('Vyplňte odpověď, nebo zvolte „Nevím“.');
+                return;
+            }
+            correct = evals.every(e => e.ok !== false);
+        }
+        const conf = dontKnow ? 0 : Number(document.getElementById('confidence').value);
+        const st = await api('answer', {
+            task_id: t.task_id, correct, confidence: conf,
+            hint: document.getElementById('hint').checked,
+            time_spent: (Date.now() - shownAt) / 1000, answers,
+        });
+        showFeedback(t, correct, dontKnow);
+        pendingState = st;
+        renderAll(st, { keepTask: true });
+        document.getElementById('submit-btn').style.display = 'none';
+        document.getElementById('dontknow-btn').style.display = 'none';
+        document.getElementById('next-btn').style.display = '';
+        document.getElementById('next-btn').focus();
+    } catch (e) {
+        alert('Odpověď se nepodařilo uložit: ' + e.message);
+    } finally {
+        btns.forEach(b => b.disabled = false);
+    }
+}
+
+function showFeedback(t, correct, dontKnow) {
+    const fb = document.getElementById('feedback');
+    fb.className = 'feedback ' + (correct ? 'ok' : 'no');
+    const exp = t.results.map(r => `<div>${r.label_latex ? renderInlineLatex(r.label_latex) + ' ' : ''}${expectedLatex(r)}</div>`).join('');
+    fb.innerHTML = `<b>${correct ? '✓ Správně' : dontKnow ? 'Nevadí, příště' : '✗ Tentokrát ne'}</b>` +
+        (correct ? '' : `<div class="expected">Správně: ${exp}</div>`);
+    renderKaTeXIn(fb);
+}
+
+function nextTask() {
+    if (pendingState) renderAll(pendingState);
+    pendingState = null;
+}
+
+async function changeTarget(target) {
+    try { renderAll(await api('target', { target, rule: document.getElementById('rule-select').value })); }
+    catch (e) { alert(e.message); }
+}
+
+async function resetLearner() {
+    if (!confirm('Smazat historii studenta ' + ID + ' a začít znovu?')) return;
+    truth = null;
+    stopPlay();
+    try {
+        renderAll(await api('reset', {
+            preset: document.getElementById('preset-select').value,
+            target: document.getElementById('target-select').value,
+            rule: document.getElementById('rule-select').value,
+        }));
+    } catch (e) { alert(e.message); }
+}
+
+async function autopilot(steps) {
+    const status = document.getElementById('autopilot-status');
+    status.textContent = 'Agent odpovídá…';
+    try {
+        const st = await api('autopilot', { persona: document.getElementById('persona-select').value, steps });
+        truth = st.persona_truth || null;
+        pendingState = null;
+        renderAll(st);
+        const l = st.last;
+        status.textContent = l ? `Poslední: ${l.task_id} ${l.correct ? '✓' : '✗'} (jistota ${fmt(l.confidence, 1)})` : '';
+        if (!st.task) stopPlay();
+    } catch (e) {
+        status.textContent = 'Chyba: ' + e.message;
+        stopPlay();
+    }
+}
+function stopPlay() {
+    if (playing) clearInterval(playing);
+    playing = null;
+    document.getElementById('play-btn').textContent = '▶ Průběžně';
+}
+
+document.getElementById('confidence').addEventListener('input', e => {
+    document.getElementById('confidence-out').textContent = Number(e.target.value).toFixed(1);
+});
+document.getElementById('submit-btn').addEventListener('click', () => submitAnswer(false));
+document.getElementById('dontknow-btn').addEventListener('click', () => submitAnswer(true));
+document.getElementById('next-btn').addEventListener('click', nextTask);
+document.getElementById('target-select').addEventListener('change', e => changeTarget(e.target.value));
+document.getElementById('rule-select').addEventListener('change', () => changeTarget(document.getElementById('target-select').value));
+document.getElementById('reset-btn').addEventListener('click', resetLearner);
+document.querySelectorAll('.autopilot [data-steps]').forEach(b =>
+    b.addEventListener('click', () => autopilot(Number(b.dataset.steps))));
+document.getElementById('play-btn').addEventListener('click', () => {
+    if (playing) return stopPlay();
+    document.getElementById('play-btn').textContent = '■ Zastavit';
+    autopilot(1);
+    playing = setInterval(() => autopilot(1), 1200);
+});
+document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && document.getElementById('next-btn').style.display !== 'none'
+        && e.target.tagName !== 'MATH-FIELD') { e.preventDefault(); nextTask(); }
+});
+window.addEventListener('load', () => renderAll(STATE));
+</script>
+</body>
+</html>

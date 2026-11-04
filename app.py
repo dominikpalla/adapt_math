@@ -7,8 +7,7 @@ Minimální Flask aplikace pro kontrolu importovaných úloh:
   GET  /tasks/<task_id>         → task checker (editor + sandbox)
   POST /api/tasks/<task_id>     → uložit změny v úloze
   DELETE /api/tasks/<task_id>   → smazat úlohu
-
-Demo s IRT/BKT engine je zatím odloženo (viz historie commitů pro starší verzi).
+  GET  /learn, /learn/<id>      → demo adaptivního učení (learn.py, engine/)
 """
 
 import os
@@ -21,6 +20,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from sqlalchemy.orm.attributes import flag_modified
 from database import init_db
 from model import MathTask
+from engine.weights import default_vector
 from tasks.knowledge_weights import (
     KNOWLEDGE_WEIGHTS,
     TASK_CATEGORIES,
@@ -79,6 +79,9 @@ def require_login(view):
 
 
 SessionLocal = init_db(DB_URL)
+
+import learn  # noqa: E402  (potřebuje SessionLocal)
+learn.init(app, SessionLocal)
 
 
 @app.after_request
@@ -374,6 +377,17 @@ def api_task_save(task_id):
         return jsonify({"error": f"Chyba serveru: {e}"}), 500
     finally:
         session.close()
+
+
+@app.route("/api/weights/default", methods=["POST"])
+@require_login
+def api_default_vector():
+    """Výchozí knowledge_vector z anotace (VŠ 70:20:10, SŠ 50:30:20), nic neukládá."""
+    p = request.get_json(silent=True) or {}
+    vec = default_vector(p.get("category"), p.get("properties"), p.get("task_type"), p.get("skills"))
+    if not vec:
+        return jsonify({"error": "Úloha nemá kategorii z číselníku, výchozí váhy nejde spočítat."}), 400
+    return jsonify({"knowledge_vector": vec})
 
 
 @app.route("/api/tasks/<task_id>", methods=["DELETE"])

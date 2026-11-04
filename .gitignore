@@ -39,3 +39,6 @@ Thumbs.db
 *.fdb_latexmk
 *.synctex.gz
 .backups/
+
+# Lokální běh (dev DB, simulace)
+run/

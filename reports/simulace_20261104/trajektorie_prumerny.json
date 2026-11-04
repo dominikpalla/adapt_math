@@ -1,0 +1,1202 @@
+[
+ {
+  "step": 1,
+  "task_id": "e04_03",
+  "category": "Funkce - Definiční obor",
+  "b": -2.0,
+  "reason": "prerequisite",
+  "correct": false,
+  "confidence": 0.6,
+  "p_true": 0.687,
+  "est": {
+   "Funkce - Definiční obor": 0.123,
+   "Limita - VOAL (dosazení)": 0.1,
+   "Limita - LVL (krácení)": 0.1
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.159,
+   "Limita - VOAL (dosazení)": 0.065,
+   "Limita - LVL (krácení)": 0.201
+  }
+ },
+ {
+  "step": 2,
+  "task_id": "cv01_28",
+  "category": "Funkce - Definiční obor",
+  "b": 0.0,
+  "reason": "prerequisite",
+  "correct": false,
+  "confidence": 0.2,
+  "p_true": 0.27,
+  "est": {
+   "Funkce - Definiční obor": 0.153,
+   "Limita - VOAL (dosazení)": 0.1,
+   "Limita - LVL (krácení)": 0.1
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.247,
+   "Limita - VOAL (dosazení)": 0.065,
+   "Limita - LVL (krácení)": 0.201
+  }
+ },
+ {
+  "step": 3,
+  "task_id": "cv01_12",
+  "category": "Funkce - Definiční obor",
+  "b": 0.0,
+  "reason": "prerequisite",
+  "correct": false,
+  "confidence": 0.1,
+  "p_true": 0.312,
+  "est": {
+   "Funkce - Definiční obor": 0.18,
+   "Limita - VOAL (dosazení)": 0.1,
+   "Limita - LVL (krácení)": 0.1
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.326,
+   "Limita - VOAL (dosazení)": 0.065,
+   "Limita - LVL (krácení)": 0.201
+  }
+ },
+ {
+  "step": 4,
+  "task_id": "ss07_03",
+  "category": "SŠ - Elementární funkce",
+  "b": 0.0,
+  "reason": "boost",
+  "correct": true,
+  "confidence": 1.0,
+  "p_true": 0.733,
+  "est": {
+   "Funkce - Definiční obor": 0.18,
+   "Limita - VOAL (dosazení)": 0.1,
+   "Limita - LVL (krácení)": 0.1
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.326,
+   "Limita - VOAL (dosazení)": 0.065,
+   "Limita - LVL (krácení)": 0.201
+  }
+ },
+ {
+  "step": 5,
+  "task_id": "e04_04",
+  "category": "Funkce - Definiční obor",
+  "b": 0.0,
+  "reason": "prerequisite",
+  "correct": false,
+  "confidence": 0.1,
+  "p_true": 0.391,
+  "est": {
+   "Funkce - Definiční obor": 0.203,
+   "Limita - VOAL (dosazení)": 0.1,
+   "Limita - LVL (krácení)": 0.1
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.397,
+   "Limita - VOAL (dosazení)": 0.065,
+   "Limita - LVL (krácení)": 0.201
+  }
+ },
+ {
+  "step": 6,
+  "task_id": "e04_06",
+  "category": "Funkce - Definiční obor",
+  "b": 0.0,
+  "reason": "prerequisite",
+  "correct": false,
+  "confidence": 0.5,
+  "p_true": 0.456,
+  "est": {
+   "Funkce - Definiční obor": 0.224,
+   "Limita - VOAL (dosazení)": 0.1,
+   "Limita - LVL (krácení)": 0.1
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.46,
+   "Limita - VOAL (dosazení)": 0.065,
+   "Limita - LVL (krácení)": 0.201
+  }
+ },
+ {
+  "step": 7,
+  "task_id": "cv01_05",
+  "category": "Funkce - Definiční obor",
+  "b": 0.0,
+  "reason": "prerequisite",
+  "correct": true,
+  "confidence": 0.6,
+  "p_true": 0.524,
+  "est": {
+   "Funkce - Definiční obor": 0.306,
+   "Limita - VOAL (dosazení)": 0.1,
+   "Limita - LVL (krácení)": 0.1
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.517,
+   "Limita - VOAL (dosazení)": 0.065,
+   "Limita - LVL (krácení)": 0.201
+  }
+ },
+ {
+  "step": 8,
+  "task_id": "cv01_10",
+  "category": "Funkce - Definiční obor",
+  "b": 0.0,
+  "reason": "prerequisite",
+  "correct": true,
+  "confidence": 0.7,
+  "p_true": 0.56,
+  "est": {
+   "Funkce - Definiční obor": 0.455,
+   "Limita - VOAL (dosazení)": 0.1,
+   "Limita - LVL (krácení)": 0.1
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.568,
+   "Limita - VOAL (dosazení)": 0.065,
+   "Limita - LVL (krácení)": 0.201
+  }
+ },
+ {
+  "step": 9,
+  "task_id": "cv01_24",
+  "category": "Funkce - Definiční obor",
+  "b": 0.0,
+  "reason": "prerequisite",
+  "correct": true,
+  "confidence": 0.9,
+  "p_true": 0.61,
+  "est": {
+   "Funkce - Definiční obor": 0.602,
+   "Limita - VOAL (dosazení)": 0.1,
+   "Limita - LVL (krácení)": 0.1
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.613,
+   "Limita - VOAL (dosazení)": 0.065,
+   "Limita - LVL (krácení)": 0.201
+  }
+ },
+ {
+  "step": 10,
+  "task_id": "cv04_04",
+  "category": "Limita - VOAL (dosazení)",
+  "b": -2.0,
+  "reason": "target",
+  "correct": true,
+  "confidence": 0.7,
+  "p_true": 0.687,
+  "est": {
+   "Funkce - Definiční obor": 0.602,
+   "Limita - VOAL (dosazení)": 0.15,
+   "Limita - LVL (krácení)": 0.1
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.613,
+   "Limita - VOAL (dosazení)": 0.151,
+   "Limita - LVL (krácení)": 0.201
+  }
+ },
+ {
+  "step": 11,
+  "task_id": "cv05_10",
+  "category": "Limita - VOAL (dosazení)",
+  "b": 0.0,
+  "reason": "target",
+  "correct": false,
+  "confidence": 0.2,
+  "p_true": 0.231,
+  "est": {
+   "Funkce - Definiční obor": 0.602,
+   "Limita - VOAL (dosazení)": 0.177,
+   "Limita - LVL (krácení)": 0.1
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.613,
+   "Limita - VOAL (dosazení)": 0.229,
+   "Limita - LVL (krácení)": 0.201
+  }
+ },
+ {
+  "step": 12,
+  "task_id": "cv05_18",
+  "category": "Limita - VOAL (dosazení)",
+  "b": 0.0,
+  "reason": "target",
+  "correct": false,
+  "confidence": 0.3,
+  "p_true": 0.272,
+  "est": {
+   "Funkce - Definiční obor": 0.602,
+   "Limita - VOAL (dosazení)": 0.201,
+   "Limita - LVL (krácení)": 0.1
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.613,
+   "Limita - VOAL (dosazení)": 0.3,
+   "Limita - LVL (krácení)": 0.201
+  }
+ },
+ {
+  "step": 13,
+  "task_id": "cv05_17",
+  "category": "Limita - VOAL (dosazení)",
+  "b": 0.0,
+  "reason": "target",
+  "correct": false,
+  "confidence": 0.3,
+  "p_true": 0.317,
+  "est": {
+   "Funkce - Definiční obor": 0.602,
+   "Limita - VOAL (dosazení)": 0.222,
+   "Limita - LVL (krácení)": 0.1
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.613,
+   "Limita - VOAL (dosazení)": 0.364,
+   "Limita - LVL (krácení)": 0.201
+  }
+ },
+ {
+  "step": 14,
+  "task_id": "cv01_07",
+  "category": "Funkce - Definiční obor",
+  "b": 0.0,
+  "reason": "boost",
+  "correct": false,
+  "confidence": 0.3,
+  "p_true": 0.627,
+  "est": {
+   "Funkce - Definiční obor": 0.581,
+   "Limita - VOAL (dosazení)": 0.222,
+   "Limita - LVL (krácení)": 0.1
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.654,
+   "Limita - VOAL (dosazení)": 0.364,
+   "Limita - LVL (krácení)": 0.201
+  }
+ },
+ {
+  "step": 15,
+  "task_id": "e03_33",
+  "category": "SŠ - Nerovnice",
+  "b": 0.0,
+  "reason": "boost",
+  "correct": true,
+  "confidence": 1.0,
+  "p_true": 0.726,
+  "est": {
+   "Funkce - Definiční obor": 0.581,
+   "Limita - VOAL (dosazení)": 0.222,
+   "Limita - LVL (krácení)": 0.1
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.654,
+   "Limita - VOAL (dosazení)": 0.364,
+   "Limita - LVL (krácení)": 0.201
+  }
+ },
+ {
+  "step": 16,
+  "task_id": "cv01_08",
+  "category": "Funkce - Definiční obor",
+  "b": 0.0,
+  "reason": "prerequisite",
+  "correct": false,
+  "confidence": 0.5,
+  "p_true": 0.676,
+  "est": {
+   "Funkce - Definiční obor": 0.562,
+   "Limita - VOAL (dosazení)": 0.222,
+   "Limita - LVL (krácení)": 0.1
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.69,
+   "Limita - VOAL (dosazení)": 0.364,
+   "Limita - LVL (krácení)": 0.201
+  }
+ },
+ {
+  "step": 17,
+  "task_id": "cv01_16",
+  "category": "Funkce - Definiční obor",
+  "b": 0.0,
+  "reason": "prerequisite",
+  "correct": true,
+  "confidence": 0.6,
+  "p_true": 0.692,
+  "est": {
+   "Funkce - Definiční obor": 0.663,
+   "Limita - VOAL (dosazení)": 0.222,
+   "Limita - LVL (krácení)": 0.1
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.723,
+   "Limita - VOAL (dosazení)": 0.364,
+   "Limita - LVL (krácení)": 0.201
+  }
+ },
+ {
+  "step": 18,
+  "task_id": "cv05_08",
+  "category": "Limita - VOAL (dosazení)",
+  "b": 0.0,
+  "reason": "target",
+  "correct": false,
+  "confidence": 0.3,
+  "p_true": 0.424,
+  "est": {
+   "Funkce - Definiční obor": 0.663,
+   "Limita - VOAL (dosazení)": 0.241,
+   "Limita - LVL (krácení)": 0.1
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.723,
+   "Limita - VOAL (dosazení)": 0.431,
+   "Limita - LVL (krácení)": 0.201
+  }
+ },
+ {
+  "step": 19,
+  "task_id": "cv05_09",
+  "category": "Limita - VOAL (dosazení)",
+  "b": 0.0,
+  "reason": "target",
+  "correct": true,
+  "confidence": 0.8,
+  "p_true": 0.485,
+  "est": {
+   "Funkce - Definiční obor": 0.663,
+   "Limita - VOAL (dosazení)": 0.399,
+   "Limita - LVL (krácení)": 0.1
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.723,
+   "Limita - VOAL (dosazení)": 0.491,
+   "Limita - LVL (krácení)": 0.201
+  }
+ },
+ {
+  "step": 20,
+  "task_id": "cv05_07",
+  "category": "Limita - VOAL (dosazení)",
+  "b": 0.0,
+  "reason": "target",
+  "correct": false,
+  "confidence": 0.2,
+  "p_true": 0.54,
+  "est": {
+   "Funkce - Definiční obor": 0.663,
+   "Limita - VOAL (dosazení)": 0.396,
+   "Limita - LVL (krácení)": 0.1
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.723,
+   "Limita - VOAL (dosazení)": 0.544,
+   "Limita - LVL (krácení)": 0.201
+  }
+ },
+ {
+  "step": 21,
+  "task_id": "cv05_05",
+  "category": "Limita - VOAL (dosazení)",
+  "b": 0.0,
+  "reason": "target",
+  "correct": false,
+  "confidence": 0.4,
+  "p_true": 0.595,
+  "est": {
+   "Funkce - Definiční obor": 0.663,
+   "Limita - VOAL (dosazení)": 0.394,
+   "Limita - LVL (krácení)": 0.1
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.723,
+   "Limita - VOAL (dosazení)": 0.592,
+   "Limita - LVL (krácení)": 0.201
+  }
+ },
+ {
+  "step": 22,
+  "task_id": "cv05_06",
+  "category": "Limita - VOAL (dosazení)",
+  "b": 0.0,
+  "reason": "target",
+  "correct": false,
+  "confidence": 0.5,
+  "p_true": 0.633,
+  "est": {
+   "Funkce - Definiční obor": 0.663,
+   "Limita - VOAL (dosazení)": 0.392,
+   "Limita - LVL (krácení)": 0.1
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.723,
+   "Limita - VOAL (dosazení)": 0.635,
+   "Limita - LVL (krácení)": 0.201
+  }
+ },
+ {
+  "step": 23,
+  "task_id": "cv01_22",
+  "category": "Funkce - Definiční obor",
+  "b": 0.0,
+  "reason": "boost",
+  "correct": false,
+  "confidence": 0.6,
+  "p_true": 0.718,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.392,
+   "Limita - LVL (krácení)": 0.1
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.635,
+   "Limita - LVL (krácení)": 0.201
+  }
+ },
+ {
+  "step": 24,
+  "task_id": "umat_06_43",
+  "category": "SŠ - Nerovnice",
+  "b": 0.0,
+  "reason": "boost",
+  "correct": false,
+  "confidence": 1.0,
+  "p_true": 0.759,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.392,
+   "Limita - LVL (krácení)": 0.1
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.635,
+   "Limita - LVL (krácení)": 0.201
+  }
+ },
+ {
+  "step": 25,
+  "task_id": "e03_03",
+  "category": "SŠ - Rovnice",
+  "b": 0.0,
+  "reason": "boost",
+  "correct": true,
+  "confidence": 0.5,
+  "p_true": 0.661,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.392,
+   "Limita - LVL (krácení)": 0.1
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.635,
+   "Limita - LVL (krácení)": 0.201
+  }
+ },
+ {
+  "step": 26,
+  "task_id": "cv05_31",
+  "category": "Limita - VOAL (dosazení)",
+  "b": 0.0,
+  "reason": "target",
+  "correct": true,
+  "confidence": 0.7,
+  "p_true": 0.669,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.533,
+   "Limita - LVL (krácení)": 0.1
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.673,
+   "Limita - LVL (krácení)": 0.201
+  }
+ },
+ {
+  "step": 27,
+  "task_id": "cv04_08",
+  "category": "Limita - VOAL (dosazení)",
+  "b": 0.0,
+  "reason": "target",
+  "correct": true,
+  "confidence": 1.0,
+  "p_true": 0.701,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.666,
+   "Limita - LVL (krácení)": 0.1
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.708,
+   "Limita - LVL (krácení)": 0.201
+  }
+ },
+ {
+  "step": 28,
+  "task_id": "cv04_15",
+  "category": "Limita - VOAL (dosazení)",
+  "b": 0.0,
+  "reason": "target",
+  "correct": false,
+  "confidence": 0.5,
+  "p_true": 0.724,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.641,
+   "Limita - LVL (krácení)": 0.1
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.738,
+   "Limita - LVL (krácení)": 0.201
+  }
+ },
+ {
+  "step": 29,
+  "task_id": "cv04_07",
+  "category": "Limita - VOAL (dosazení)",
+  "b": 0.0,
+  "reason": "target",
+  "correct": false,
+  "confidence": 0.7,
+  "p_true": 0.747,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.617,
+   "Limita - LVL (krácení)": 0.1
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.766,
+   "Limita - LVL (krácení)": 0.201
+  }
+ },
+ {
+  "step": 30,
+  "task_id": "cv05_04",
+  "category": "Limita - VOAL (dosazení)",
+  "b": 0.0,
+  "reason": "target",
+  "correct": true,
+  "confidence": 1.0,
+  "p_true": 0.77,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.723,
+   "Limita - LVL (krácení)": 0.1
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.79,
+   "Limita - LVL (krácení)": 0.201
+  }
+ },
+ {
+  "step": 31,
+  "task_id": "cv04_04",
+  "category": "Limita - VOAL (dosazení)",
+  "b": -2.0,
+  "reason": "repeat",
+  "correct": true,
+  "confidence": 1.0,
+  "p_true": 0.896,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.747,
+   "Limita - LVL (krácení)": 0.1
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.812,
+   "Limita - LVL (krácení)": 0.201
+  }
+ },
+ {
+  "step": 32,
+  "task_id": "cv05_10",
+  "category": "Limita - VOAL (dosazení)",
+  "b": 0.0,
+  "reason": "repeat",
+  "correct": false,
+  "confidence": 0.6,
+  "p_true": 0.795,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.721,
+   "Limita - LVL (krácení)": 0.1
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.832,
+   "Limita - LVL (krácení)": 0.201
+  }
+ },
+ {
+  "step": 33,
+  "task_id": "cv05_18",
+  "category": "Limita - VOAL (dosazení)",
+  "b": 0.0,
+  "reason": "repeat",
+  "correct": true,
+  "confidence": 1.0,
+  "p_true": 0.807,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.794,
+   "Limita - LVL (krácení)": 0.1
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.85,
+   "Limita - LVL (krácení)": 0.201
+  }
+ },
+ {
+  "step": 34,
+  "task_id": "cv05_17",
+  "category": "Limita - VOAL (dosazení)",
+  "b": 0.0,
+  "reason": "repeat",
+  "correct": true,
+  "confidence": 0.8,
+  "p_true": 0.818,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.839,
+   "Limita - LVL (krácení)": 0.1
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.865,
+   "Limita - LVL (krácení)": 0.201
+  }
+ },
+ {
+  "step": 35,
+  "task_id": "cv05_08",
+  "category": "Limita - VOAL (dosazení)",
+  "b": 0.0,
+  "reason": "repeat",
+  "correct": true,
+  "confidence": 0.9,
+  "p_true": 0.83,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.874,
+   "Limita - LVL (krácení)": 0.1
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.88,
+   "Limita - LVL (krácení)": 0.201
+  }
+ },
+ {
+  "step": 36,
+  "task_id": "cv05_09",
+  "category": "Limita - VOAL (dosazení)",
+  "b": 0.0,
+  "reason": "repeat",
+  "correct": true,
+  "confidence": 0.9,
+  "p_true": 0.837,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.899,
+   "Limita - LVL (krácení)": 0.1
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.892,
+   "Limita - LVL (krácení)": 0.201
+  }
+ },
+ {
+  "step": 37,
+  "task_id": "cv05_07",
+  "category": "Limita - VOAL (dosazení)",
+  "b": 0.0,
+  "reason": "repeat",
+  "correct": true,
+  "confidence": 0.9,
+  "p_true": 0.843,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.919,
+   "Limita - LVL (krácení)": 0.1
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.904,
+   "Limita - LVL (krácení)": 0.201
+  }
+ },
+ {
+  "step": 38,
+  "task_id": "umat_08_44",
+  "category": "Limita - LVL (krácení)",
+  "b": 0.0,
+  "reason": "target",
+  "correct": true,
+  "confidence": 0.7,
+  "p_true": 0.317,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.919,
+   "Limita - LVL (krácení)": 0.21
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.904,
+   "Limita - LVL (krácení)": 0.284
+  }
+ },
+ {
+  "step": 39,
+  "task_id": "umat_08_40",
+  "category": "Limita - LVL (krácení)",
+  "b": 0.0,
+  "reason": "target",
+  "correct": false,
+  "confidence": 0.7,
+  "p_true": 0.384,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.919,
+   "Limita - LVL (krácení)": 0.228
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.904,
+   "Limita - LVL (krácení)": 0.36
+  }
+ },
+ {
+  "step": 40,
+  "task_id": "umat_08_38",
+  "category": "Limita - LVL (krácení)",
+  "b": 0.0,
+  "reason": "target",
+  "correct": true,
+  "confidence": 0.7,
+  "p_true": 0.45,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.919,
+   "Limita - LVL (krácení)": 0.369
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.904,
+   "Limita - LVL (krácení)": 0.427
+  }
+ },
+ {
+  "step": 41,
+  "task_id": "umat_08_39",
+  "category": "Limita - LVL (krácení)",
+  "b": 0.0,
+  "reason": "target",
+  "correct": false,
+  "confidence": 0.4,
+  "p_true": 0.512,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.919,
+   "Limita - LVL (krácení)": 0.367
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.904,
+   "Limita - LVL (krácení)": 0.487
+  }
+ },
+ {
+  "step": 42,
+  "task_id": "umat_08_41",
+  "category": "Limita - LVL (krácení)",
+  "b": 0.0,
+  "reason": "target",
+  "correct": true,
+  "confidence": 0.6,
+  "p_true": 0.569,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.919,
+   "Limita - LVL (krácení)": 0.495
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.904,
+   "Limita - LVL (krácení)": 0.541
+  }
+ },
+ {
+  "step": 43,
+  "task_id": "umat_08_10",
+  "category": "Limita - LVL (krácení)",
+  "b": 0.0,
+  "reason": "target",
+  "correct": false,
+  "confidence": 0.5,
+  "p_true": 0.573,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.919,
+   "Limita - LVL (krácení)": 0.482
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.904,
+   "Limita - LVL (krácení)": 0.589
+  }
+ },
+ {
+  "step": 44,
+  "task_id": "umat_08_17",
+  "category": "Limita - LVL (krácení)",
+  "b": 0.0,
+  "reason": "target",
+  "correct": false,
+  "confidence": 0.2,
+  "p_true": 0.627,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.919,
+   "Limita - LVL (krácení)": 0.47
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.904,
+   "Limita - LVL (krácení)": 0.632
+  }
+ },
+ {
+  "step": 45,
+  "task_id": "umat_08_23",
+  "category": "Limita - LVL (krácení)",
+  "b": 0.0,
+  "reason": "target",
+  "correct": true,
+  "confidence": 0.8,
+  "p_true": 0.659,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.919,
+   "Limita - LVL (krácení)": 0.602
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.904,
+   "Limita - LVL (krácení)": 0.671
+  }
+ },
+ {
+  "step": 46,
+  "task_id": "umat_08_21",
+  "category": "Limita - LVL (krácení)",
+  "b": 0.0,
+  "reason": "target",
+  "correct": true,
+  "confidence": 1.0,
+  "p_true": 0.701,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.919,
+   "Limita - LVL (krácení)": 0.711
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.904,
+   "Limita - LVL (krácení)": 0.705
+  }
+ },
+ {
+  "step": 47,
+  "task_id": "cv04_13",
+  "category": "Limita - LVL (krácení)",
+  "b": 0.0,
+  "reason": "target",
+  "correct": false,
+  "confidence": 0.8,
+  "p_true": 0.749,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.919,
+   "Limita - LVL (krácení)": 0.685
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.904,
+   "Limita - LVL (krácení)": 0.736
+  }
+ },
+ {
+  "step": 48,
+  "task_id": "umat_08_05",
+  "category": "Limita - LVL (krácení)",
+  "b": 0.0,
+  "reason": "target",
+  "correct": true,
+  "confidence": 1.0,
+  "p_true": 0.75,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.919,
+   "Limita - LVL (krácení)": 0.768
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.904,
+   "Limita - LVL (krácení)": 0.764
+  }
+ },
+ {
+  "step": 49,
+  "task_id": "umat_08_43",
+  "category": "Limita - LVL (krácení)",
+  "b": 2.0,
+  "reason": "target",
+  "correct": false,
+  "confidence": 0.2,
+  "p_true": 0.266,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.919,
+   "Limita - LVL (krácení)": 0.764
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.904,
+   "Limita - LVL (krácení)": 0.789
+  }
+ },
+ {
+  "step": 50,
+  "task_id": "umat_08_42",
+  "category": "Limita - LVL (krácení)",
+  "b": 2.0,
+  "reason": "target",
+  "correct": true,
+  "confidence": 0.6,
+  "p_true": 0.285,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.919,
+   "Limita - LVL (krácení)": 0.858
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.904,
+   "Limita - LVL (krácení)": 0.811
+  }
+ },
+ {
+  "step": 51,
+  "task_id": "umat_08_20",
+  "category": "Limita - LVL (krácení)",
+  "b": 2.0,
+  "reason": "target",
+  "correct": true,
+  "confidence": 0.4,
+  "p_true": 0.274,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.919,
+   "Limita - LVL (krácení)": 0.909
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.904,
+   "Limita - LVL (krácení)": 0.831
+  }
+ },
+ {
+  "step": 52,
+  "task_id": "umat_08_69",
+  "category": "Limita - Vytknutí nejvyšší mocniny",
+  "b": 0.0,
+  "reason": "target",
+  "correct": true,
+  "confidence": 0.3,
+  "p_true": 0.21,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.919,
+   "Limita - LVL (krácení)": 0.909
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.904,
+   "Limita - LVL (krácení)": 0.831
+  }
+ },
+ {
+  "step": 53,
+  "task_id": "umat_08_68",
+  "category": "Limita - Vytknutí nejvyšší mocniny",
+  "b": 0.0,
+  "reason": "target",
+  "correct": false,
+  "confidence": 0.5,
+  "p_true": 0.261,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.919,
+   "Limita - LVL (krácení)": 0.909
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.904,
+   "Limita - LVL (krácení)": 0.831
+  }
+ },
+ {
+  "step": 54,
+  "task_id": "umat_08_67",
+  "category": "Limita - Vytknutí nejvyšší mocniny",
+  "b": 0.0,
+  "reason": "target",
+  "correct": true,
+  "confidence": 0.4,
+  "p_true": 0.329,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.919,
+   "Limita - LVL (krácení)": 0.909
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.904,
+   "Limita - LVL (krácení)": 0.831
+  }
+ },
+ {
+  "step": 55,
+  "task_id": "cv04_18",
+  "category": "Limita - Vytknutí nejvyšší mocniny",
+  "b": 0.0,
+  "reason": "target",
+  "correct": true,
+  "confidence": 0.3,
+  "p_true": 0.404,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.919,
+   "Limita - LVL (krácení)": 0.909
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.904,
+   "Limita - LVL (krácení)": 0.831
+  }
+ },
+ {
+  "step": 56,
+  "task_id": "cv04_17",
+  "category": "Limita - Vytknutí nejvyšší mocniny",
+  "b": 0.0,
+  "reason": "target",
+  "correct": false,
+  "confidence": 0.3,
+  "p_true": 0.474,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.919,
+   "Limita - LVL (krácení)": 0.909
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.904,
+   "Limita - LVL (krácení)": 0.831
+  }
+ },
+ {
+  "step": 57,
+  "task_id": "cv04_16",
+  "category": "Limita - Vytknutí nejvyšší mocniny",
+  "b": 0.0,
+  "reason": "target",
+  "correct": true,
+  "confidence": 0.6,
+  "p_true": 0.539,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.919,
+   "Limita - LVL (krácení)": 0.909
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.904,
+   "Limita - LVL (krácení)": 0.831
+  }
+ },
+ {
+  "step": 58,
+  "task_id": "umat_08_72",
+  "category": "Limita - Vytknutí nejvyšší mocniny",
+  "b": 0.0,
+  "reason": "target",
+  "correct": true,
+  "confidence": 0.7,
+  "p_true": 0.564,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.919,
+   "Limita - LVL (krácení)": 0.909
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.904,
+   "Limita - LVL (krácení)": 0.831
+  }
+ },
+ {
+  "step": 59,
+  "task_id": "umat_08_70",
+  "category": "Limita - Vytknutí nejvyšší mocniny",
+  "b": 2.0,
+  "reason": "target",
+  "correct": false,
+  "confidence": 0.1,
+  "p_true": 0.188,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.919,
+   "Limita - LVL (krácení)": 0.909
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.904,
+   "Limita - LVL (krácení)": 0.831
+  }
+ },
+ {
+  "step": 60,
+  "task_id": "umat_08_71",
+  "category": "Limita - Vytknutí nejvyšší mocniny",
+  "b": 2.0,
+  "reason": "target",
+  "correct": false,
+  "confidence": 0.2,
+  "p_true": 0.198,
+  "est": {
+   "Funkce - Definiční obor": 0.639,
+   "Limita - VOAL (dosazení)": 0.919,
+   "Limita - LVL (krácení)": 0.909
+  },
+  "true": {
+   "Funkce - Definiční obor": 0.752,
+   "Limita - VOAL (dosazení)": 0.904,
+   "Limita - LVL (krácení)": 0.831
+  }
+ }
+]

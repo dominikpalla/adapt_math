@@ -11,8 +11,8 @@
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
 
     <!-- MathLive -->
-    <script src="https://unpkg.com/mathlive"></script>
-    <script src="https://unpkg.com/@cortex-js/compute-engine"></script>
+    <script src="https://unpkg.com/mathlive@0.111.1/mathlive.min.js"></script>
+    <script src="https://unpkg.com/@cortex-js/compute-engine@0.169.2/dist/umd-min/compute-engine.cjs"></script>
 
     <style>
         :root {
@@ -505,7 +505,8 @@
             <span class="hint">
                 celkem 0–100 %: <span id="kv-sum">0</span>
                 · nenulových: <span id="kv-nonzero">0</span> / {{ knowledge_weights|length }}
-                · <button type="button" class="btn-add" style="padding:2px 8px;font-size:11px;margin-left:6px;" onclick="resetKnowledgeVector()">↶ Vynulovat vše</button>
+                · <button type="button" class="btn-add" style="padding:2px 8px;font-size:11px;margin-left:6px;" onclick="prefillKnowledgeVector()" title="Kategorie : vlastnosti a typy : dovednosti, VŠ 70:20:10, SŠ 50:30:20">⟳ Předvyplnit z anotace</button>
+                <button type="button" class="btn-add" style="padding:2px 8px;font-size:11px;margin-left:4px;" onclick="resetKnowledgeVector()">↶ Vynulovat vše</button>
             </span>
         </h2>
         <p class="hint-text" style="margin-top:-8px;">
@@ -563,6 +564,7 @@ const URLS = {
     tasksList: {{ url_for('tasks_list') | tojson | safe }},
     task:   id => {{ url_for('task_checker',   task_id='__ID__') | tojson | safe }}.replace('__ID__', encodeURIComponent(id)),
     apiTask: id => {{ url_for('api_task_save', task_id='__ID__') | tojson | safe }}.replace('__ID__', encodeURIComponent(id)),
+    defaultVector: {{ url_for('api_default_vector') | tojson | safe }},
 };
 
 let state = clone(INITIAL);
@@ -608,10 +610,15 @@ function renderInlineLatex(rawLatex) {
 
 /* -------- Compute Engine (MathLive) -------------------------------------- */
 
+let _ce = null;
 function getComputeEngine() {
     if (window.MathfieldElement && window.MathfieldElement.computeEngine) return window.MathfieldElement.computeEngine;
-    if (window.ComputeEngine) return new window.ComputeEngine();
-    return null;
+    if (!_ce && window.ComputeEngine) {
+        // UMD build vystavuje jmenný prostor, třída je ComputeEngine.ComputeEngine.
+        const Ctor = typeof window.ComputeEngine === 'function' ? window.ComputeEngine : window.ComputeEngine.ComputeEngine;
+        if (Ctor) _ce = new Ctor();
+    }
+    return _ce;
 }
 
 /* -------- MathLive: české goniometrické konvence -----------------------
@@ -1056,6 +1063,21 @@ function filterKv() {
         const show = matchesQ && (!onlyNonZero || isNonZero);
         row.classList.toggle('hidden', !show);
     });
+}
+
+async function prefillKnowledgeVector() {
+    const hasValues = Object.values(state.knowledge_vector || {}).some(v => Number(v) > 0);
+    if (hasValues && !confirm('Přepsat současné váhy výchozím rozložením z anotace?')) return;
+    const res = await fetch(URLS.defaultVector, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ category: state.category, properties: state.properties,
+                               task_type: state.task_type, skills: state.skills }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { alert(data.error || 'Výchozí váhy se nepodařilo spočítat.'); return; }
+    state.knowledge_vector = data.knowledge_vector;
+    loadKnowledgeVectorToForm();
+    setDirty();
 }
 
 function resetKnowledgeVector() {
