@@ -1,5 +1,7 @@
 # AdaptMath: Zjednodušený BKT (Bayesian Knowledge Tracing) Model
 
+> **Aktualizace 4. 11. 2026:** engine je implementovaný v `engine/` (demo `/learn`). Výchozí pravidlo je multiplikativní v šancích s IRT překvapením, aditivní pravidlo popsané níže zůstává pro srovnání. Popis, parametry a výsledky simulací: TechDoc, kapitola 6 (Adaptivní engine a demo učení).
+
 Tento dokument popisuje aktuální experimentální implementaci výpočtu kognitivního profilu studenta v prototypu AdaptMath. Logika je nasazena v souboru `app.py` v endpointu `/evaluate`.
 
 Cílem tohoto zjednodušeného modelu je dynamicky upravovat pravděpodobnost, s jakou student ovládá danou doménu (např. "Limity funkcí"), na základě jeho bezprostřední interakce s úlohou.

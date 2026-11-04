@@ -82,4 +82,4 @@ Simulovaný student se bez zvládnutých prerekvizit učí pomaleji a častěji 
 
 ![Maska](5_maska_zpd.png)
 
-Všechny epizody: `epizody.csv`. Doba běhu 7 s.
+Všechny epizody: `epizody.csv`. Doba běhu 6 s.

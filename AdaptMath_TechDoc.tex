@@ -7,6 +7,8 @@
 
 % ----- Matematika + symboly -----
 \usepackage{amsmath,amssymb,amsfonts}
+\DeclareMathOperator{\arctg}{arctg}
+\DeclareMathOperator{\arccotg}{arccotg}
 
 % ----- Layout -----
 \usepackage[a4paper,margin=2.4cm,top=2.6cm,bottom=2.6cm]{geometry}
@@ -95,7 +97,7 @@
   {\Large Adaptivní vzdělávání pro matematické disciplíny}\\[1cm]
 
   {\large\bfseries Technická dokumentace}\\[0.6cm]
-  {\itshape Task Checker --- nástroj pro plnění a kontrolu úloh}\\
+  {\itshape Task Checker a adaptivní engine}\\
 
   \vspace{2cm}
   {\color{orange}\rule{\linewidth}{1pt}}
@@ -107,7 +109,7 @@
     \textbf{Pracoviště:} & Fakulta informatiky a managementu, Univerzita Hradec Králové \\[3pt]
     \textbf{Doba řešení:} & 09/2025 -- 02/2029 \\[3pt]
     \textbf{Autor dokumentace:} & Ing.~Dominik Palla, Ph.D. \\[3pt]
-    \textbf{Verze:} & 1.5 \\[3pt]
+    \textbf{Verze:} & 2.0 \\[3pt]
     \textbf{Datum:} & \today \\
   \end{tabular}
 
@@ -184,8 +186,12 @@ Adaptivní engine (IRT, BKT, personalizace) zatím není součástí --- bude p�
 \begin{lstlisting}[style=shell]
 adapt_math/
   app.py                   # Flask aplikace (routes, API)
+  learn.py                 # demo adaptivniho uceni /learn
   database.py              # init_db (SQLAlchemy engine + session)
-  model.py                 # ORM model MathTask
+  model.py                 # ORM: MathTask, LearnerProfile, LearnerInteraction
+  engine/                  # vahy, maska, BKT/IRT, simulace
+  tests/                   # testy enginu (unittest)
+  reports/                 # vystupy simulaci a pruchodu agentu
   seed_db.py               # drop & recreate + napln. uloh
   docker-compose.yml       # PostgreSQL kontejner
   tasks/                   # def. uloh, jeden soubor = jedno cviceni
@@ -195,6 +201,8 @@ adapt_math/
   templates/
     tasks_list.html        # seznam vsech uloh (filtr)
     task_checker.html      # editor jedne ulohy + sandbox
+    learn.html             # demo uceni (uloha, graf, vysvetleni)
+  static/learn_eval.js     # vyhodnoceni odpovedi (Compute Engine)
 \end{lstlisting}
 
 \subsection{Tok dat}
@@ -607,7 +615,7 @@ Nové položky v DB startují prázdné (0 úloh), 156 stávajících úloh ozna
 \end{itemize}
 Celkově: 7 $\rightarrow$ 13 dovedností (--2 merge, +1 nová po merge, +7 zbrusu nových, +2 rename bez změny počtu).
 
-\paragraph{Celkové počty.} KNOWLEDGE\_WEIGHTS 65 $\rightarrow$ 75. TASK\_PROPERTIES 11 $\rightarrow$ 15. TASK\_SKILLS 7 $\rightarrow$ 13. TASK\_CATEGORIES 45 (bez změny). TASK\_TYPES 2 (bez změny). Kontrolní součet: 15+13+45+2 = 75 ✓.
+\paragraph{Celkové počty.} KNOWLEDGE\_WEIGHTS 65 $\rightarrow$ 75. TASK\_PROPERTIES 11 $\rightarrow$ 15. TASK\_SKILLS 7 $\rightarrow$ 13. TASK\_CATEGORIES 45 (bez změny). TASK\_TYPES 2 (bez změny). Kontrolní součet: 15+13+45+2 = 75 $\checkmark$.
 
 \paragraph{DB migrace.} Skript \texttt{scripts/migrate\_taxonomy\_20260824.py} (idempotentní, transakce, dry-run + \texttt{--commit}). Před migrací fresh backup \texttt{adaptmath\_20260824\_153823.dump} + JSON snapshot (SHA256 ověřeno lokálně). Po commitu ověřeno: v \texttt{properties} zbývá 0 řádků se starým překlepem, v \texttt{skills} zbývá 0 řádků se starými dovednostmi. Distribuce nových skills:
 \begin{itemize}
@@ -658,6 +666,7 @@ Fuzzy match $\ge 0{,}97$ nalezl 13 dalších párů, ale 12 z nich byly \emph{st
   \texttt{GET}        & \texttt{/tasks/<id>}      & Detail úlohy --- editor + sandbox. \\
   \texttt{POST}       & \texttt{/api/tasks/<id>}  & Uložit změny (JSON body s editable poli). \\
   \texttt{POST}       & \texttt{/api/tasks/bulk}  & Hromadná anotace vybraných úloh (viz níže). \\
+  \texttt{POST}       & \texttt{/api/weights/default}  & Výchozí vektor vah z~anotace (nic neukládá). \\
   \texttt{DELETE}     & \texttt{/api/tasks/<id>}  & Smazat úlohu. \\
   \bottomrule
 \end{tabular}
@@ -755,6 +764,267 @@ $\leftarrow$ a $\rightarrow$ pro navigaci mezi úlohami, \texttt{Ctrl+S} (resp.~
   \item \texttt{mathlive} odpovědi se ukládají jako čistý LaTeX. Compute Engine je tolerantní k variantám zápisu zlomku, znamének, \texttt{\textbackslash infty} vs \texttt{+\textbackslash infty}, atd.
   \item Pro intervaly preferujeme standardní zápis: \texttt{(a, b)} otevřený, \texttt{[a, b]} uzavřený, \texttt{\textbackslash cup} pro sjednocení.
   \item Tam, kde by Compute Engine selhal (cyklické sjednocení po $k \in \mathbb{Z}$, „limita neexistuje" jako popis), používáme \texttt{multiple\_choice} se třemi variantami (1 správná + 2 typické chyby).
+\end{itemize}
+
+% =============================================================================
+\section{Adaptivní engine a demo učení (v2.0)}\label{sec:engine}
+
+Verze 2.0 (4.~11.~2026) přidává adaptivní engine podle schůzky z~30.~10.~2026: výchozí rozložení vah úloh, model studenta z~rodiny BKT, výběr úlohy podle IRT, masku kategorií nad grafem prerekvizit, Topic Boosting a~demo, ve kterém si tým učení proklikává. Engine je samostatný balík bez závislosti na webu, takže ho používá demo, simulace i~testy.
+
+{\small\begin{tabular}{p{6.6cm}p{8.4cm}}
+  \toprule
+  \textbf{Soubor} & \textbf{Obsah} \\
+  \midrule
+  \texttt{engine/weights.py}   & výchozí vektor vah z~anotace (70:20:10 / 50:30:20) \\
+  \texttt{engine/mask.py}      & graf prerekvizit 49 kategorií, maska, průchod grafem \\
+  \texttt{engine/core.py}      & aktualizace znalostí, $\theta$, IRT výběr, Topic Boosting, vysvětlení \\
+  \texttt{engine/simulate.py}  & simulovaní studenti (6 typů), epizody, metriky \\
+  \texttt{learn.py}            & demo \texttt{/learn/<id>} a jeho API (Flask blueprint) \\
+  \texttt{templates/learn*.html}, \texttt{static/learn\_eval.js} & stránky dema, vyhodnocení odpovědi \\
+  \texttt{scripts/fill\_knowledge\_vectors.py} & zápis výchozích vah do DB (nanečisto / \texttt{-{}-commit}) \\
+  \texttt{scripts/run\_simulations.py} & experimenty, zpráva \texttt{reports/simulace\_*} \\
+  \texttt{scripts/agent\_walkthrough.py} & agenti procházejí demo přes HTTP API \\
+  \texttt{scripts/deploy\_engine.sh} & nasazení na produkci se zálohou \\
+  \texttt{tests/test\_engine.py} & 21 jednotkových testů \\
+  \bottomrule
+\end{tabular}}
+
+\subsection{Výchozí váhy úloh}
+
+Vektor znalostí úlohy se počítá z~její anotace. Podíl \emph{kategorie : vlastnosti a~typy : dovednosti} je u~VŠ kategorií 70:20:10, u~SŠ (a~ZŠ, které zatím sedí pod SŠ kategoriemi) 50:30:20. Uvnitř skupiny se podíl dělí rovnoměrně. Typy úloh (Aplikační, Extrémy funkcí) patří k~vlastnostem, protože popisují charakter úlohy. Chybí-li skupina, její podíl se rozdělí mezi zbylé skupiny v~poměru jejich podílů. Výsledek jsou celá procenta se součtem přesně 100 (metoda největšího zbytku, při shodě zbytku má přednost větší položka). Úloha bez kategorie vektor nedostane a~engine ji nepoužívá.
+
+Příklady: limita s~jednou vlastností a~dvěma dovednostmi dostane \texttt{Limita - LVL: 70, Racionální funkce: 20, dovednosti 5 + 5}; SŠ rovnice se dvěma vlastnostmi a~typem dostane \texttt{SŠ - Rovnice: 50}, vlastnosti a~typ po 10, dovednosti 20 (pokud jsou), jinak se 20 rozdělí do kategorie a~vlastností.
+
+\paragraph{Zápis do DB.} \texttt{scripts/fill\_knowledge\_vectors.py} doplní vektor jen úlohám s~prázdným vektorem; ručně nastavené vektory nechává. Výchozí běh je nanečisto a~vypíše plán, zápis až s~\texttt{-{}-commit}, vždy s~JSON zálohou celé tabulky předem a~v~jedné transakci. Na produkci ho spouští \texttt{scripts/deploy\_engine.sh} po \texttt{pg\_dump} zálohou.
+
+\paragraph{Editor úlohy.} Tlačítko \emph{Předvyplnit z~anotace} v~sekci vektoru znalostí spočítá výchozí vektor stejným pravidlem (\texttt{POST /api/weights/default}, nic neukládá). Autosave ho pak uloží jako ostatní změny, expert ho může doladit.
+
+\subsection{Model studenta}
+
+Student má vektor $P_k \in [0{,}01;\, 0{,}99]$ nad všemi 79 vahami, výchozí hodnota $0{,}1$ (preset \emph{Nováček}); demo nabízí i~presety \emph{Absolvent SŠ} a~\emph{Pokročilý}. Úloha nese normalizované váhy $w_k$ (součet 1). Ručně nastavený vektor má přednost před výchozím.
+
+\paragraph{Multiplikativní pravidlo (výchozí).} Nejdřív se spočte očekávaná úspěšnost z~aktuálního odhadu podle 2PL:
+\[
+  \theta_{\text{úlohy}} = \operatorname{logit}\Big(\sum_k w_k P_k\Big), \qquad \hat p = \sigma\big(a(\theta_{\text{úlohy}} - b)\big).
+\]
+Pak se šance $P_k/(1-P_k)$ každé váhy vynásobí podle toho, jak překvapivá odpověď byla:
+\[
+  \lambda = \begin{cases}
+    K^{+}\,\big(c_0 + (1-c_0)\,C\big)\,(1-\hat p)\cdot h & \text{správně}\\
+    -K^{-}\,\hat p & \text{chybně}
+  \end{cases}
+  \qquad
+  \operatorname{logit} P_k \leftarrow \operatorname{logit} P_k + w_k\,\lambda,
+\]
+kde $C \in [0,1]$ je hlášená jistota, $h = 0{,}5$ při použití nápovědy (jinak 1). Následuje učení z~procvičení (přechod $T$ z~BKT): $P_k \leftarrow P_k + (1-P_k)\,T\,w_k$. Správná odpověď na těžkou úlohu nebo chyba v~lehké posune odhad víc než očekávaný výsledek. Tím pravidlo využívá IRT obtížnost $b$ i~při aktualizaci, nejen při výběru.
+
+\begin{tabular}{llp{8.5cm}}
+  \toprule
+  \textbf{Parametr} & \textbf{Hodnota} & \textbf{Význam} \\
+  \midrule
+  $K^{+}$ & 1,5 & krok v~logitu za správnou odpověď (plná váha, plné překvapení) \\
+  $K^{-}$ & 0,4 & krok v~logitu za chybu \\
+  $c_0$ & 0,4 & násobek $K^{+}$ při jistotě 0 (lineárně do 1 při jistotě 1) \\
+  $T$ & 0,06 & učení z~procvičení \\
+  $h$ & 0,5 & útlum odměny při nápovědě \\
+  \bottomrule
+\end{tabular}
+
+Hodnoty $K^{+}, K^{-}, c_0, T$ vyšly z~mřížky 54 nastavení v~simulaci (kapitola~\ref{sec:simulace}) a~ověřily se na jiné sadě opakování.
+
+\paragraph{Aditivní pravidlo (původní, pro srovnání).} Pravidlo z~\texttt{BTK.md} rozšířené na váhy: správně $P_k \leftarrow P_k + w_k\,\alpha\,(1-P_k)$, $\alpha = 0{,}2 + 0{,}2C$ (polovina při nápovědě); chybně $P_k \leftarrow P_k - w_k\,\beta\,P_k$, $\beta = 0{,}03 + 0{,}02C$. V~demu ho lze přepnout u~každého studenta.
+
+\subsection{Výběr úlohy (IRT)}
+
+Pro každou kandidátní úlohu se spočte $\theta_{\text{úlohy}}$ ze skillů, které úloha trénuje, a~vybere se úloha s~nejmenším skóre
+\[
+  \big|\,b - (\theta_{\text{úlohy}} + \Delta)\,\big| \;-\; 0{,}15 \sum_k w_k (1 - P_k) \;+\; 0{,}02\,\varepsilon,
+\]
+kde $\Delta = 0{,}2$ je posun do zóny nejbližšího vývoje. Druhý člen při shodě obtížnosti upřednostní úlohu, která víc trénuje slabé skilly; malá náhodná složka $\varepsilon \in [0,1)$ střídá rovnocenné úlohy. Protože $b \in \{-2, 0, +2\}$, je cílení zatím hrubé: student s~$\theta$ pod $-1$ dostává lehké úlohy, nad $+1$ těžké. Již zodpovězené úlohy se neopakují, dokud v~ohnisku zbývá jiná; pak přijde na řadu nejdéle neviděná.
+
+\subsection{Maska kategorií a průchod grafem}
+
+Kategorie je \emph{odemčená}, když student na každé její prerekvizitě dosáhl $P \ge 0{,}6$, a~\emph{zvládnutá} od $P \ge 0{,}9$. Cíl volí student nebo kurz (celé kurikulum, skupina, nebo jedna kategorie). Engine vezme první nezvládnutou kategorii cíle v~pořadí kurikula (podle hloubky v~grafu) jako mezicíl. Je-li odemčená, procvičuje se přímo; jinak engine sestoupí grafem po nesplněných prerekvizitách až k~nejbližším odemčeným kategoriím a~vybírá z~nich (ohnisko). Kategorie, pro kterou v~bance není žádná úloha, se nedá procvičit, a~maska ji proto přeskočí: je splněná, právě když jsou splněné její prerekvizity.
+
+Graf je návrh podle obvyklého pořadí výuky ZMI1 a~je připravený k~revizi matematiky (tabulka níže, \texttt{engine/mask.py}). Při změně se kontroluje úplnost a~acykličnost.
+
+{\small
+\begin{longtable}{p{6.2cm}p{8.6cm}}
+  \toprule
+  \textbf{Kategorie} & \textbf{Přímé prerekvizity} \\
+  \midrule
+  \endhead
+  SŠ - Algebraické výrazy & \textit{žádné} \\
+  SŠ - Elementární funkce & SŠ - Algebraické výrazy \\
+  SŠ - Rovnice & SŠ - Algebraické výrazy \\
+  SŠ - Nerovnice & SŠ - Rovnice \\
+  SŠ - Soustavy rovnic & SŠ - Rovnice \\
+  SŠ - Posloupnosti & SŠ - Elementární funkce \\
+  SŠ - Množiny a relace & \textit{žádné} \\
+  SŠ - Analytická geometrie & SŠ - Soustavy rovnic \\
+  Výroková logika & \textit{žádné} \\
+  Funkce - Definiční obor & SŠ - Elementární funkce, SŠ - Nerovnice \\
+  Funkce - Aritmetika & SŠ - Elementární funkce \\
+  Funkce - Skládání/rozkládání & Funkce - Aritmetika \\
+  Funkce - Sudá/lichá & SŠ - Elementární funkce \\
+  Funkce - Inverzní funkce & Funkce - Skládání/rozkládání, Funkce - Definiční obor \\
+  Funkce - Tečna ke grafu & Derivace - Sčítání \\
+  Funkce - Asymptota & Limita - Vytknutí nejvyšší mocniny, Limita - Jednostranné limity \\
+  Monotonie a extrémy & Derivace - Složená funkce, SŠ - Nerovnice \\
+  Konvexnost/konkávnost & Derivace - Vyšší řády, Monotonie a extrémy \\
+  Spojitost - Spojitost & Limita - Jednostranné limity \\
+  Spojitost - Bolzanova věta & Spojitost - Spojitost \\
+  Limita - VOAL (dosazení) & Funkce - Definiční obor \\
+  Limita - LVL (krácení) & Limita - VOAL (dosazení) \\
+  Limita - S odmocninou & Limita - LVL (krácení) \\
+  Limita - Vytknutí nejvyšší mocniny & Limita - VOAL (dosazení) \\
+  Limita - Jednostranné limity & Limita - VOAL (dosazení) \\
+  Limita - Limita složené funkce & Limita - VOAL (dosazení), Funkce - Skládání/rozkládání \\
+  Limita - Lhopitalovo pravidlo & Limita - LVL (krácení), Derivace - Podíl \\
+  Derivace - Definice & Limita - LVL (krácení) \\
+  Derivace - Sčítání & Funkce - Aritmetika \\
+  Derivace - Součin & Derivace - Sčítání \\
+  Derivace - Podíl & Derivace - Součin \\
+  Derivace - Složená funkce & Derivace - Sčítání, Funkce - Skládání/rozkládání \\
+  Derivace - Diferenciál & Derivace - Složená funkce \\
+  Derivace - Taylorův polynom & Derivace - Vyšší řády \\
+  Derivace - Vyšší řády & Derivace - Složená funkce \\
+  Průběh funkce & Monotonie a extrémy, Konvexnost/konkávnost, Funkce - Asymptota \\
+  Primitivní funkce - Sčítání & Derivace - Sčítání \\
+  Primitivní funkce - Per partes & Primitivní funkce - Sčítání, Derivace - Součin \\
+  Primitivní funkce - 1.věta o subustituci & Primitivní funkce - Sčítání, Derivace - Složená funkce \\
+  Primitivní funkce - 2.věta o substituci & Primitivní funkce - 1.věta o subustituci \\
+  Primitivní funkce - Racionální funkce & Primitivní funkce - 1.věta o subustituci \\
+  Určitý integrál - Sčítání & Primitivní funkce - Sčítání \\
+  Určitý integrál - Aditivita & Určitý integrál - Sčítání \\
+  Určitý integrál - Per partes & Určitý integrál - Sčítání, Primitivní funkce - Per partes \\
+  Určitý integrál - 1.věta o substituci & Určitý integrál - Sčítání, Primitivní funkce - 1.věta o subustituci \\
+  Určitý integrál - 2.věta o substituci & Určitý integrál - 1.věta o substituci, Primitivní funkce - 2.věta o substituci \\
+  Určitý integrál - Racionální funkce & Určitý integrál - Sčítání, Primitivní funkce - Racionální funkce \\
+  Určitý integrál - Nevlastní & Určitý integrál - Sčítání, Limita - Vytknutí nejvyšší mocniny \\
+  Určitý integrál - Obsah plochy & Určitý integrál - Aditivita, SŠ - Rovnice \\
+  \bottomrule
+\end{longtable}
+}
+
+\subsection{Topic Boosting}
+
+Když student odpoví třikrát za sebou chybně, engine udělá krok zpět: místo nejslabší kategorie ohniska vybírá z~její nejslabší prerekvizity. Chybuje-li i~tam, sestoupí o~další krok. Kategorie bez prerekvizit se místo toho procvičuje se sníženou cílovou obtížností ($\Delta = -1$). Jakmile student odpoví správně, výběr se vrací k~mezicíli. Ve vysvětlení výběru je takový krok označený \emph{Topic Boosting}.
+
+\subsection{Demo \texttt{/learn} a API}
+
+Demo je bez přihlášení, aby šlo vložit do Moodlu: \url{https://moodlefim.uhk.cz/adaptmath/learn}. ID studenta nese adresa, cíl a~startovní profil volitelné parametry, které se použijí jen při založení studenta, například \texttt{/learn/<id>?target=group:limita\&preset=absolvent\_ss}.
+
+Stránka ukazuje úlohu s~posuvníkem jistoty a~volbou nápovědy, vysvětlení výběru ($\theta$, cílová obtížnost, $b$, očekávaná úspěšnost, ohnisko, další kandidáti), změnu každé váhy po odpovědi, znalostní graf 49 kategorií se stavem masky a~cestou k~cíli, stav vlastností a~dovedností a~historii. Autopilot nechá odpovídat simulovaného studenta zvoleného typu a~v~grafu ukáže i~jeho skutečnou znalost. Odpověď vyhodnocuje prohlížeč stejně jako sandbox Task Checkeru; server dostane správnost, jistotu, nápovědu a~čas.
+
+\begin{tabular}{lll}
+  \toprule
+  \textbf{Metoda} & \textbf{Cesta} & \textbf{Účel} \\
+  \midrule
+  \texttt{GET} & \texttt{/learn} & úvodní stránka, rozpracovaní studenti \texttt{demo*} \\
+  \texttt{GET} & \texttt{/learn/<id>} & demo; neexistujícího studenta založí \\
+  \texttt{GET} & \texttt{/api/learn/<id>/state} & stav studenta, aktuální úloha, výběr \\
+  \texttt{POST} & \texttt{/api/learn/<id>/answer} & odpověď k~aktuální úloze (jinak 409) \\
+  \texttt{POST} & \texttt{/api/learn/<id>/target} & změna cíle nebo pravidla \\
+  \texttt{POST} & \texttt{/api/learn/<id>/reset} & smaže historii, nový startovní profil \\
+  \texttt{POST} & \texttt{/api/learn/<id>/autopilot} & 1--20 odpovědí simulovaného studenta \\
+  \texttt{DELETE} & \texttt{/api/learn/<id>} & úklid, jen pro ID \texttt{agent-*} \\
+  \bottomrule
+\end{tabular}
+
+\paragraph{Tabulky.} \texttt{learner\_profiles} (vektor znalostí, cíl, pravidlo, aktuální úloha a~důvod jejího výběru) a~\texttt{learner\_interactions} (každá odpověď: úloha, kategorie, správnost, jistota, nápověda, čas, vektor vah v~okamžiku odpovědi, změny $P$ před a~po, důvod výběru). Logy jsou podkladem pro empirickou kalibraci IRT ($b$, $a$), vah a~masek. Tabulky vznikají přes \texttt{create\_all} při startu, stávající data se nemění.
+
+\paragraph{Omezení pro ostrý provoz.} Správné výsledky odcházejí do prohlížeče a~ID v~URL lze přepsat. Pro demo to stačí; před nasazením studentům patří vyhodnocení na server a~podepsaný token z~Moodle pluginu (HMAC z~ID a~času) nebo LTI~1.3.
+
+\subsection{Simulace a průchod agenty}\label{sec:simulace}
+
+\texttt{scripts/run\_simulations.py} pouští engine proti simulovaným studentům. Každý má skrytou skutečnou znalost všech 79 vah, odpovídá podle IRT se slip a~guess, procvičováním se učí a~bez zvládnutých prerekvizit se učí pomaleji a~častěji chybuje. Šest typů: silný, průměrný, slabší, tipující (náhodná jistota), přehnaně sebejistý a~student s~miskoncepcí ve zlomcích. Scénář: absolvent SŠ s~cílem skupina Limita, 60 odpovědí, 10 opakování na typ. Každý experiment mění jeden faktor proti výchozímu nastavení. Úplné tabulky a~grafy jsou v~\texttt{reports/simulace\_*/REPORT.md}.
+
+Banka úloh math\_tasks\_full\_20260828\_174135.json, 728 použitelných úloh, 10 opakování × 6 typů studentů, 60 odpovědí. Chyba odhadu je průměrná odchylka $|P - P^{*}|$ procvičených kategorií na konci, shoda „zvládnuto“ porovnává rozhodnutí enginu ($P \ge 0{,}9$) se skutečností ($P^{*} \ge 0{,}8$), úlohy v~zóně jsou podíl úloh se skutečnou šancí na úspěch 50 až 85\,\%, naučeno je skutečná znalost cílových kategorií po 60 odpovědích.
+
+\medskip\noindent\begin{minipage}{\linewidth}\textbf{Pravidlo aktualizace.}\par\smallskip
+{\small\begin{tabular}{lrrrr}
+  \toprule
+  \textbf{Varianta} & \textbf{Chyba odhadu} & \textbf{Shoda „zvládnuto“} & \textbf{Úlohy v~zóně} & \textbf{Naučeno (cíl)} \\
+  \midrule
+  multiplikativní & 0,088 & 79\,\% & 45\,\% & 0,40 \\
+  aditivní (původní) & 0,095 & 81\,\% & 41\,\% & 0,39 \\
+  \bottomrule
+\end{tabular}}\end{minipage}\par
+
+\medskip\noindent\begin{minipage}{\linewidth}\textbf{Práh masky.}\par\smallskip
+{\small\begin{tabular}{lrrrr}
+  \toprule
+  \textbf{Varianta} & \textbf{Chyba odhadu} & \textbf{Shoda „zvládnuto“} & \textbf{Úlohy v~zóně} & \textbf{Naučeno (cíl)} \\
+  \midrule
+  bez masky & 0,094 & 78\,\% & 28\,\% & 0,35 \\
+  0,5 & 0,087 & 81\,\% & 43\,\% & 0,40 \\
+  0,6 (výchozí) & 0,088 & 79\,\% & 45\,\% & 0,40 \\
+  0,7 & 0,083 & 72\,\% & 46\,\% & 0,40 \\
+  \bottomrule
+\end{tabular}}\end{minipage}\par
+
+\medskip\noindent\begin{minipage}{\linewidth}\textbf{Topic Boosting.}\par\smallskip
+{\small\begin{tabular}{lrrrr}
+  \toprule
+  \textbf{Varianta} & \textbf{Chyba odhadu} & \textbf{Shoda „zvládnuto“} & \textbf{Úlohy v~zóně} & \textbf{Naučeno (cíl)} \\
+  \midrule
+  zapnutý (3 chyby) & 0,088 & 79\,\% & 45\,\% & 0,40 \\
+  vypnutý & 0,091 & 76\,\% & 39\,\% & 0,42 \\
+  \bottomrule
+\end{tabular}}\end{minipage}\par
+
+\medskip\noindent\begin{minipage}{\linewidth}\textbf{Poměr vah v~enginu, skutečnost: kategorie dominuje (80:10:10).}\par\smallskip
+{\small\begin{tabular}{lrrrr}
+  \toprule
+  \textbf{Varianta} & \textbf{Chyba odhadu} & \textbf{Shoda „zvládnuto“} & \textbf{Úlohy v~zóně} & \textbf{Naučeno (cíl)} \\
+  \midrule
+  schůzka (VŠ 70:20:10 / SŠ 50:30:20) & 0,084 & 73\,\% & 44\,\% & 0,43 \\
+  70:20:10 & 0,083 & 74\,\% & 44\,\% & 0,43 \\
+  50:30:20 & 0,100 & 73\,\% & 45\,\% & 0,40 \\
+  jen kat. 100:0:0 & 0,091 & 77\,\% & 40\,\% & 0,44 \\
+  rovnom. 34:33:33 & 0,156 & 51\,\% & 47\,\% & 0,34 \\
+  \bottomrule
+\end{tabular}}\end{minipage}\par
+
+\medskip\noindent\begin{minipage}{\linewidth}\textbf{Poměr vah v~enginu, skutečnost: vyvážená (50:25:25).}\par\smallskip
+{\small\begin{tabular}{lrrrr}
+  \toprule
+  \textbf{Varianta} & \textbf{Chyba odhadu} & \textbf{Shoda „zvládnuto“} & \textbf{Úlohy v~zóně} & \textbf{Naučeno (cíl)} \\
+  \midrule
+  schůzka (VŠ 70:20:10 / SŠ 50:30:20) & 0,113 & 77\,\% & 39\,\% & 0,34 \\
+  70:20:10 & 0,112 & 76\,\% & 39\,\% & 0,34 \\
+  50:30:20 & 0,088 & 77\,\% & 45\,\% & 0,33 \\
+  jen kat. 100:0:0 & 0,137 & 74\,\% & 32\,\% & 0,33 \\
+  rovnom. 34:33:33 & 0,110 & 71\,\% & 51\,\% & 0,29 \\
+  \bottomrule
+\end{tabular}}\end{minipage}\par
+
+
+\paragraph{Závěry pro nastavení.} $P^{*}$ značí skutečnou znalost simulovaného studenta.
+\begin{itemize}
+  \item Multiplikativní pravidlo odhaduje znalost přesněji než původní aditivní a~víc úloh míří do zóny nejbližšího vývoje; aditivní pravidlo je mírně lepší ve shodě rozhodnutí o~zvládnutí. Výhoda tedy není jednoznačná ve všech ukazatelích.
+  \item Maska se vyplácí: bez ní engine posílá studenta rovnou na limity, podíl úloh v~zóně a~úspěšnost výrazně klesnou a~student se naučí méně. Práh 0,5 až 0,6 vychází nejlépe, 0,7 už zbytečně zdržuje a~zhoršuje rozhodnutí o~zvládnutí.
+  \item Topic Boosting zvýší podíl úloh v~zóně i~úspěšnost (méně frustrace), za cenu mírně pomalejšího postupu v~cíli.
+  \item Poměr vah ze schůzky je nejlepší, když ve skutečnosti dominuje kategorie; je-li skutečnost vyváženější, vychází lépe 50:30:20. Rozložení jen do kategorie i~rovnoměrné rozložení jsou v~obou hypotézách slabé. Pravidlo ze schůzky je proto rozumný start a~přesný poměr se doladí z~reálných logů.
+\end{itemize}
+Simulátor je náš vlastní model chování studenta, ne náhrada pilotu: ověřuje, že engine funguje a~jak citlivě reaguje na nastavení, a~dává výchozí hodnoty pro kalibraci z~dat.
+
+
+\paragraph{Průchod dema agenty.} \texttt{scripts/agent\_walkthrough.py} pustí šest agentů přes skutečné HTTP API dema (stejné volání jako prohlížeč). Po každé odpovědi kontroluje, že úloha je z~odemčené kategorie, $P$ jsou v~mezích, změnily se jen váhy úlohy, správná odpověď zvýšila $P$ kategorie a~počet odpovědí roste o~jednu. Ověří i~chybové stavy (cizí úloha 409, neplatné ID a~nečíselná jistota 400, změna cíle, autopilot, mazání jen \texttt{agent-*}). Zprávu zapíše do \texttt{reports/agenti\_*.md} a~studenty po sobě smaže.
+
+\subsection{Oprava: připnuté verze MathLive a Compute Engine}
+
+Task Checker načítal MathLive a~Compute Engine z~neverzované adresy unpkg. Od Compute Engine 0.170.0 (27.~10.~2026) tam leží jen ES modul, klasický \texttt{<script>} se nenačte a~vyhodnocení odpovědí přestalo fungovat (každá odpověď vycházela jako chybná). Verze jsou teď připnuté: MathLive 0.111.1 a~Compute Engine 0.169.2 (poslední s~UMD buildem), a~\texttt{getComputeEngine()} umí vytvořit engine i~z~jmenného prostoru UMD buildu.
+
+\subsection{Otevřené body}
+
+\begin{itemize}
+  \item \textbf{Soulad s~článkem.} Revize článku (rovnice~1) uvádí multiplikativní pravidlo podle návrhu v~\texttt{KTmodely.docx}. Implementované pravidlo je multiplikativní v~šancích, jeho přesné znění je ale potřeba porovnat s~rovnicí~1 rukopisu a~sjednotit (jedna funkce \texttt{core.update}).
+  \item \textbf{Revize grafu prerekvizit} matematiky; prahy 0,6 a~0,9 vycházejí ze simulace a~zpřesní se z~logů.
+  \item \textbf{Kalibrace vah, masek a~IRT z~logů} (zpětnovazebné zdokonalování): simulace ukazuje, že nejlepší poměr vah závisí na skutečné struktuře znalostí, kterou poznáme až z~dat.
+  \item \textbf{Úlohy bez kategorie} engine nepoužívá, dokud je experti nezařadí.
+  \item \textbf{Bezpečnost pro ostrý provoz:} vyhodnocení na serveru, podepsaný token nebo LTI~1.3.
 \end{itemize}
 
 % =============================================================================
@@ -947,9 +1217,9 @@ WantedBy=multi-user.target
 \subsection{Krátkodobé}
 
 \begin{enumerate}
-  \item \textbf{Tagování úloh experty.} Tým musí manuálně projít 415 úloh a~přiřadit \texttt{category} + nastavit \texttt{knowledge\_vector}. To je hlavní úkol Task Checkeru.
-  \item \textbf{Distribuce vah dle kategorie.} Definovat slovník \texttt{CATEGORY\_DEFAULT\_VECTOR}, který pro každou ze 45 kategorií předvyplní výchozí distribuci 79 vah. Při výběru kategorie v UI se předvyplní \texttt{knowledge\_vector}, expert pak ladí.
-  \item \textbf{LLM vyhodnocení \texttt{open\_text}}. Aktuálně máme všechny negace převedeny na \texttt{multiple\_choice}; pro budoucí volné úlohy zavést endpoint \texttt{POST /api/eval-open-text} volající Gemini.
+  \item \textbf{Revize grafu prerekvizit a~zařazení úloh bez kategorie} (kapitola~\ref{sec:engine}).
+  \item \textbf{Sjednocení pravidla aktualizace s~rovnicí~1 článku.}
+  \item \textbf{LLM vyhodnocení \texttt{open\_text}}. Aktuálně máme všechny negace převedeny na \texttt{multiple\_choice}; pro budoucí volné úlohy zavést endpoint \texttt{POST /api/eval-open-text}.
   \item \textbf{Alembic migrace.} Nahradit drop \& recreate řízenými migracemi.
   \item \textbf{Gunicorn pro produkci.} Nahradit Werkzeug dev server na produkci.
 \end{enumerate}
@@ -957,11 +1227,11 @@ WantedBy=multi-user.target
 \subsection{Střednědobé}
 
 \begin{enumerate}
-  \item \textbf{IRT engine} (\texttt{py-irt}). Pilotní tréninková fáze pro kalibraci obtížnosti a~diskriminace. Vlastní route \texttt{/student/<id>/next-task}, která vybere úlohu podle aktuálního $\theta$ studenta.
-  \item \textbf{BKT engine} (\texttt{py-bkt}). Po každé interakci aktualizuje studentův vektor znalostí na základě \texttt{knowledge\_vector} úlohy a parametrů $\alpha$, $\beta$.
-  \item \textbf{Studentský profil.} Tabulka \texttt{students} s preferencemi (styl učení, motivace, math anxiety) a vektorem znalostí (64 hodnot v $[0, 1]$).
-  \item \textbf{Multi-user režim.} Tabulka \texttt{users} + Flask-Login pro plnohodnotné přihlašování více účtů (zatím sdílíme jedno heslo).
-  \item \textbf{Logování interakcí} pro výzkum (čas řešení, jistota, AI nápověda).
+  \item \textbf{Pilot se studenty} přes demo \texttt{/learn} vložené do Moodlu; sběr \texttt{learner\_interactions}.
+  \item \textbf{Empirická kalibrace} IRT ($b$, $a$ přes \texttt{py-irt}), poměru vah, prahů masky a~parametrů pravidla z~logů (zpětnovazebné zdokonalování), harness \texttt{scripts/run\_simulations.py} se přepne na reálná data.
+  \item \textbf{Vyhodnocení odpovědi na serveru} a~podepsaný přístup z~Moodlu.
+  \item \textbf{Studentský profil} s~preferencemi (styl učení, motivace, math anxiety).
+  \item \textbf{Multi-user režim} pro tým (Flask-Login, tabulka \texttt{users}).
 \end{enumerate}
 
 \subsection{Dlouhodobé}
@@ -987,6 +1257,6 @@ WantedBy=multi-user.target
 
 \vspace{2em}
 \noindent\rule{\linewidth}{0.4pt}\\[2pt]
-{\small\itshape Tato dokumentace byla vygenerována ve fázi plnění databáze úloh (Task Checker, verze 1.0). Bude rozšířena po implementaci IRT/BKT engine a integrace s Moodle.}
+{\small\itshape Verze 2.0 (4.~11.~2026) doplňuje adaptivní engine a~demo učení. Další rozšíření přijde s~pilotem a~integrací do Moodlu.}
 
 \end{document}

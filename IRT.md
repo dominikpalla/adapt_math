@@ -1,5 +1,7 @@
 # AdaptMath: BKT Model a Adaptivní Selekce Úloh (IRT)
 
+> **Aktualizace 4. 11. 2026:** engine je implementovaný v `engine/` (demo `/learn`). Výchozí pravidlo je multiplikativní v šancích s IRT překvapením, aditivní pravidlo popsané níže zůstává pro srovnání. Popis, parametry a výsledky simulací: TechDoc, kapitola 6 (Adaptivní engine a demo učení).
+
 Tento dokument popisuje aktuální experimentální implementaci výpočtu kognitivního profilu studenta (BKT) a návrh enginu pro adaptivní výběr dalších úloh na základě expertních IRT parametrů.
 
 ## 1. Aktualizace znalostí: Zjednodušený BKT Model

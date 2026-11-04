@@ -166,6 +166,10 @@ def main():
                 rows.append({"experiment": exp, "varianta": name, "persona": e.persona, "seed": e.seed, **e.metrics})
         print(f"{exp}: hotovo ({time.time() - t0:.0f} s)")
 
+    with open(os.path.join(out, "souhrn.json"), "w", encoding="utf-8") as f:
+        json.dump({"tasks": os.path.basename(src), "pool": len(base_pool), "seeds": args.seeds, "steps": args.steps,
+                   "results": {exp: {name: st for name, (st, _) in v.items()} for exp, v in results.items()}},
+                  f, ensure_ascii=False, indent=1)
     with open(os.path.join(out, "epizody.csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
         w.writeheader()
