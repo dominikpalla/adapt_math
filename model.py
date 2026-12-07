@@ -131,3 +131,14 @@ class LearnerInteraction(Base):
     selection = Column(JSON, nullable=True)      # proč engine úlohu vybral
 
     __table_args__ = (Index("ix_learner_interactions_learner_ts", "learner_id", "ts"),)
+
+
+class LaunchNonce(Base):
+    """Použité jednorázové hodnoty z podepsaných odkazů Moodlu (/launch).
+
+    Každý odkaz smí projít jen jednou; staré záznamy maže sám endpoint.
+    """
+    __tablename__ = "launch_nonces"
+
+    nonce = Column(String(32), primary_key=True)
+    created_at = Column(Float, nullable=False, index=True)

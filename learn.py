@@ -1,11 +1,11 @@
-"""Demo adaptivního učení: /learn/<learner_id>.
+"""Demo adaptivního učení: /learn/<learner_id>, studenti z Moodlu na /moodle.
 
-Stránka bez přihlášení, aby šla vložit do Moodlu (iframe, ID studenta v URL).
+Demo pro tým je bez přihlášení, ID studenta nese URL. Studenti z Moodlu se
+přihlašují podepsaným odkazem (/launch, moodle_launch.py) a jejich ID je
+pseudonym z pluginu (64 hex znaků). Takové ID pustí _check_id jen tomu, komu
+patří session; URL samotné nestačí.
 Odpověď vyhodnocuje prohlížeč přes MathLive Compute Engine stejně jako Task
 Checker; server dostane jen výsledek (správně / chybně), jistotu a nápovědu.
-Pro ostrý provoz to znamená, že správné výsledky odcházejí do prohlížeče
-a ID v URL lze přepsat: před nasazením studentům patří ověření na server
-a podepsaný token nebo LTI 1.3.
 """
 
 import random
@@ -14,6 +14,8 @@ import time
 import zlib
 
 from flask import Blueprint, abort, jsonify, render_template, request
+
+import moodle_launch
 from sqlalchemy.orm.attributes import flag_modified
 
 from engine import core, mask
@@ -39,6 +41,9 @@ def init(app, session_factory):
 def _check_id(learner_id):
     if not LEARNER_ID_RE.match(learner_id or ""):
         abort(400, "Neplatné ID studenta (povoleno: písmena, číslice, _ . @ -, max 64 znaků).")
+    # Pseudonym studenta z Moodlu: jen s odpovídající session, nikdy jen podle URL.
+    if moodle_launch.PID_RE.match(learner_id) and moodle_launch.current_student() != learner_id:
+        abort(403, "Otevřete aplikaci z kurzu v Moodlu.")
 
 
 def _params(profile):
@@ -244,6 +249,11 @@ def learn_start():
 @bp.route("/learn/<learner_id>")
 def learn_page(learner_id):
     _check_id(learner_id)
+    return render_learner(learner_id)
+
+
+def render_learner(learner_id):
+    """Stránka studenta; volá ji demo i /moodle (po ověření session)."""
     session = SessionLocal()
     try:
         profile = _get_or_create(session, learner_id)

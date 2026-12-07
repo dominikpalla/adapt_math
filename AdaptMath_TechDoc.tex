@@ -109,7 +109,7 @@
     \textbf{Pracoviště:} & Fakulta informatiky a managementu, Univerzita Hradec Králové \\[3pt]
     \textbf{Doba řešení:} & 09/2025 -- 02/2029 \\[3pt]
     \textbf{Autor dokumentace:} & Ing.~Dominik Palla, Ph.D. \\[3pt]
-    \textbf{Verze:} & 2.1 \\[3pt]
+    \textbf{Verze:} & 2.2 \\[3pt]
     \textbf{Datum:} & \today \\
   \end{tabular}
 
@@ -773,13 +773,13 @@ Verze 2.0 (4.~11.~2026) přidává adaptivní engine podle schůzky z~30.~10.~20
 
 Verze 2.1 (4.~11.~2026, večer) nahrazuje pracovní graf prerekvizit s~jedním prahem 0,6 maskou kategorií podle tabulky J.~Medkové: každá dvojice (kategorie, prerekvizita) má vlastní minimální zvládnutí v~procentech. Další návrhy z~téže zprávy (režimy přípravy na zápočtové testy, požadavky na dovednosti a~vlastnosti, nová kategorie pro extrémy kvadratické funkce) zatím zapracované nejsou (kapitola~\ref{sec:otevrene}).
 
-{\small\begin{tabular}{p{6.6cm}p{8.4cm}}
+{\small\begin{tabular}{p{6.2cm}p{8.4cm}}
   \toprule
   \textbf{Soubor} & \textbf{Obsah} \\
   \midrule
   \texttt{engine/weights.py}   & výchozí vektor vah z~anotace (70:20:10 / 50:30:20) \\
   \texttt{engine/mask.py}      & maska kategorií (prahy po hranách), průchod grafem \\
-  \texttt{engine/mask\_table.py} & tabulka masky vygenerovaná z~\texttt{docs/podklady/AdaptMath\_maska\_kategorii\_Medkova\_20261104.xlsx} \\
+  \texttt{engine/mask\_table.py} & tabulka masky vygenerovaná z~tabulky J.~Medkové (xlsx v~\texttt{docs/podklady/}) \\
   \texttt{scripts/import\_maska.py} & převod tabulky masky (xlsx) na \texttt{engine/mask\_table.py} \\
   \texttt{engine/core.py}      & aktualizace znalostí, $\theta$, IRT výběr, Topic Boosting, vysvětlení \\
   \texttt{engine/simulate.py}  & simulovaní studenti (6 typů), epizody, metriky \\
@@ -789,6 +789,8 @@ Verze 2.1 (4.~11.~2026, večer) nahrazuje pracovní graf prerekvizit s~jedním p
   \texttt{scripts/run\_simulations.py} & experimenty, zpráva \texttt{reports/simulace\_*} \\
   \texttt{scripts/agent\_walkthrough.py} & agenti procházejí demo přes HTTP API \\
   \texttt{scripts/deploy\_engine.sh} & nasazení na produkci se zálohou \\
+  \texttt{moodle\_launch.py} & přihlášení studenta podepsaným odkazem z~Moodlu (\texttt{/launch}, \texttt{/moodle}) \\
+  \texttt{scripts/make\_launch\_link.py} & testovací podepsaný odkaz bez Moodlu \\
   \texttt{tests/test\_engine.py} & 27 jednotkových testů \\
   \bottomrule
 \end{tabular}}
@@ -797,7 +799,7 @@ Verze 2.1 (4.~11.~2026, večer) nahrazuje pracovní graf prerekvizit s~jedním p
 
 Vektor znalostí úlohy se počítá z~její anotace. Podíl \emph{kategorie : vlastnosti a~typy : dovednosti} je u~VŠ kategorií 70:20:10, u~SŠ (a~ZŠ, které zatím sedí pod SŠ kategoriemi) 50:30:20. Uvnitř skupiny se podíl dělí rovnoměrně. Typy úloh (Aplikační, Extrémy funkcí) patří k~vlastnostem, protože popisují charakter úlohy. Chybí-li skupina, její podíl se rozdělí mezi zbylé skupiny v~poměru jejich podílů. Výsledek jsou celá procenta se součtem přesně 100 (metoda největšího zbytku, při shodě zbytku má přednost větší položka). Úloha bez kategorie vektor nedostane a~engine ji nepoužívá.
 
-Příklady: limita s~jednou vlastností a~dvěma dovednostmi dostane \texttt{Limita - LVL: 70, Racionální funkce: 20, dovednosti 5 + 5}; SŠ rovnice se dvěma vlastnostmi a~typem dostane \texttt{SŠ - Rovnice: 50}, vlastnosti a~typ po 10, dovednosti 20 (pokud jsou), jinak se 20 rozdělí do kategorie a~vlastností.
+Příklady: limita s~jednou vlastností a~dvěma dovednostmi dostane \emph{Limita - LVL}~70, \emph{Racionální funkce}~20 a~dovednosti 5~+~5; SŠ rovnice se dvěma vlastnostmi a~typem dostane \texttt{SŠ - Rovnice: 50}, vlastnosti a~typ po 10, dovednosti 20 (pokud jsou), jinak se 20 rozdělí do kategorie a~vlastností.
 
 \paragraph{Zápis do DB.} \texttt{scripts/fill\_knowledge\_vectors.py} doplní vektor jen úlohám s~prázdným vektorem; ručně nastavené vektory nechává. Výchozí běh je nanečisto a~vypíše plán, zápis až s~\texttt{-{}-commit}, vždy s~JSON zálohou celé tabulky předem a~v~jedné transakci. Na produkci ho spouští \texttt{scripts/deploy\_engine.sh} po \texttt{pg\_dump} zálohou.
 
@@ -942,12 +944,18 @@ Stránka ukazuje úlohu s~posuvníkem jistoty a~volbou nápovědy, vysvětlení 
   \texttt{POST} & \texttt{/api/learn/<id>/reset} & smaže historii, nový startovní profil \\
   \texttt{POST} & \texttt{/api/learn/<id>/autopilot} & 1--20 odpovědí simulovaného studenta \\
   \texttt{DELETE} & \texttt{/api/learn/<id>} & úklid, jen pro ID \texttt{agent-*} \\
+  \texttt{GET} & \texttt{/launch} & přihlášení podepsaným odkazem z~Moodlu \\
+  \texttt{GET} & \texttt{/moodle} & stránka studenta z~Moodlu (jen se session) \\
   \bottomrule
 \end{tabular}
 
 \paragraph{Tabulky.} \texttt{learner\_profiles} (vektor znalostí, cíl, pravidlo, aktuální úloha a~důvod jejího výběru) a~\texttt{learner\_interactions} (každá odpověď: úloha, kategorie, správnost, jistota, nápověda, čas, vektor vah v~okamžiku odpovědi, změny $P$ před a~po, důvod výběru). Logy jsou podkladem pro empirickou kalibraci IRT ($b$, $a$), vah a~masek. Tabulky vznikají přes \texttt{create\_all} při startu, stávající data se nemění.
 
-\paragraph{Omezení pro ostrý provoz.} Správné výsledky odcházejí do prohlížeče a~ID v~URL lze přepsat. Pro demo to stačí; před nasazením studentům patří vyhodnocení na server a~podepsaný token z~Moodle pluginu (HMAC z~ID a~času) nebo LTI~1.3.
+\paragraph{Přihlášení z~Moodlu (v2.2, 7.~12.~2026).} Moodle plugin \texttt{local\_adaptmath} (K.~Šteflovič) přesměruje studenta na \texttt{/launch} s~podepsaným odkazem: \texttt{v}, \texttt{pid} (pseudonym, HMAC-SHA256 z~ID uživatele v~Moodlu, 64 hex znaků), \texttt{course\_id}, \texttt{role}, \texttt{ts}, \texttt{nonce} a~\texttt{sig} $=$ HMAC-SHA256 se sdíleným klíčem \texttt{ADAPTMATH\_LAUNCH\_SECRET} nad zprávou \texttt{v|pid|course\_id|role|ts|nonce}. Endpoint (\texttt{moodle\_launch.py}, podle \texttt{LAUNCH\_SPEC.md}) postupně ověří úplnost, podpis v~konstantním čase, formát hodnot, stáří odkazu (nejvýš 60~s, z~budoucnosti nejvýš 30~s) a~jednorázovost \texttt{nonce} (tabulka \texttt{launch\_nonces}, záznamy starší 10~minut se mažou). Pak vymaže session, uloží do ní \texttt{student\_pid}, \texttt{course\_id} a~\texttt{role} a~přesměruje na \texttt{/moodle} bez parametrů. Při jakékoli chybě vrací 403 bez podrobností, důvod zapíše do logu služby.
+
+Student se dál pozná jen podle session. Pseudonym (64 hex znaků) v~adrese \texttt{/learn/<id>} i~\texttt{/api/learn/<id>/\dots} pustí aplikace jen tomu, komu patří session; jinak vrátí 403 s~výzvou otevřít aplikaci z~Moodlu. Session studenta platí nejvýš 4~hodiny od přihlášení. Cookie session je \texttt{Secure}, \texttt{HttpOnly} a~\texttt{SameSite=Lax} (lokálně lze \texttt{Secure} vypnout \texttt{SESSION\_COOKIE\_SECURE=0}). Ostatní ID (demo týmu) zůstávají otevřená. Testy: \texttt{tests/test\_launch.py} včetně kontrolního příkladu ze specifikace.
+
+\paragraph{Omezení pro ostrý provoz.} Správné výsledky odcházejí do prohlížeče a~správnost odpovědi hlásí prohlížeč. Před ostrým provozem patří vyhodnocení na server.
 
 \subsection{Simulace a průchod agenty}\label{sec:simulace}
 
@@ -956,7 +964,7 @@ Stránka ukazuje úlohu s~posuvníkem jistoty a~volbou nápovědy, vysvětlení 
 Banka úloh math\_tasks\_full\_20260828\_174135.json, 728 použitelných úloh, 10 opakování × 6 typů studentů, 60 odpovědí (maska navíc i~120 odpovědí). Chyba odhadu je průměrná odchylka $|P - P^{*}|$ procvičených kategorií na konci, shoda „zvládnuto“ porovnává rozhodnutí enginu ($P \ge 0{,}9$) se skutečností ($P^{*} \ge 0{,}8$), úlohy v~zóně jsou podíl úloh se skutečnou šancí na úspěch 50 až 85\,\%, znalost cíle je průměrná skutečná znalost kategorií skupiny Limita na konci, přírůstek celkem je součet nárůstu skutečné znalosti přes všech 49 kategorií a~1.~úloha z~cíle je krok, kdy engine poprvé zadal limitu.
 
 \medskip\noindent\begin{minipage}{\linewidth}\textbf{Pravidlo aktualizace.}\par\smallskip
-{\small\begin{tabular}{>{\raggedright\arraybackslash}p{4.3cm}*{6}{>{\raggedleft\arraybackslash}p{1.45cm}}}
+{\small\begin{tabular}{>{\raggedright\arraybackslash}p{3.6cm}*{6}{>{\raggedleft\arraybackslash}p{1.6cm}}}
   \toprule
   \textbf{Varianta} & \textbf{Chyba odhadu} & \textbf{Shoda „zvlád\-nuto“} & \textbf{Úlohy v~zóně} & \textbf{Znalost cíle} & \textbf{Přírůstek celkem} & \textbf{1.~úloha z~cíle} \\
   \midrule
@@ -966,7 +974,7 @@ Banka úloh math\_tasks\_full\_20260828\_174135.json, 728 použitelných úloh, 
 \end{tabular}}\end{minipage}\par
 
 \medskip\noindent\begin{minipage}{\linewidth}\textbf{Maska kategorií, 60 odpovědí.}\par\smallskip
-{\small\begin{tabular}{>{\raggedright\arraybackslash}p{4.3cm}*{6}{>{\raggedleft\arraybackslash}p{1.45cm}}}
+{\small\begin{tabular}{>{\raggedright\arraybackslash}p{3.6cm}*{6}{>{\raggedleft\arraybackslash}p{1.6cm}}}
   \toprule
   \textbf{Varianta} & \textbf{Chyba odhadu} & \textbf{Shoda „zvlád\-nuto“} & \textbf{Úlohy v~zóně} & \textbf{Znalost cíle} & \textbf{Přírůstek celkem} & \textbf{1.~úloha z~cíle} \\
   \midrule
@@ -979,7 +987,7 @@ Banka úloh math\_tasks\_full\_20260828\_174135.json, 728 použitelných úloh, 
 \end{tabular}}\end{minipage}\par
 
 \medskip\noindent\begin{minipage}{\linewidth}\textbf{Maska kategorií, 120 odpovědí.}\par\smallskip
-{\small\begin{tabular}{>{\raggedright\arraybackslash}p{4.3cm}*{6}{>{\raggedleft\arraybackslash}p{1.45cm}}}
+{\small\begin{tabular}{>{\raggedright\arraybackslash}p{3.6cm}*{6}{>{\raggedleft\arraybackslash}p{1.6cm}}}
   \toprule
   \textbf{Varianta} & \textbf{Chyba odhadu} & \textbf{Shoda „zvlád\-nuto“} & \textbf{Úlohy v~zóně} & \textbf{Znalost cíle} & \textbf{Přírůstek celkem} & \textbf{1.~úloha z~cíle} \\
   \midrule
@@ -992,7 +1000,7 @@ Banka úloh math\_tasks\_full\_20260828\_174135.json, 728 použitelných úloh, 
 \end{tabular}}\end{minipage}\par
 
 \medskip\noindent\begin{minipage}{\linewidth}\textbf{Topic Boosting.}\par\smallskip
-{\small\begin{tabular}{>{\raggedright\arraybackslash}p{4.3cm}*{6}{>{\raggedleft\arraybackslash}p{1.45cm}}}
+{\small\begin{tabular}{>{\raggedright\arraybackslash}p{3.6cm}*{6}{>{\raggedleft\arraybackslash}p{1.6cm}}}
   \toprule
   \textbf{Varianta} & \textbf{Chyba odhadu} & \textbf{Shoda „zvlád\-nuto“} & \textbf{Úlohy v~zóně} & \textbf{Znalost cíle} & \textbf{Přírůstek celkem} & \textbf{1.~úloha z~cíle} \\
   \midrule
@@ -1002,7 +1010,7 @@ Banka úloh math\_tasks\_full\_20260828\_174135.json, 728 použitelných úloh, 
 \end{tabular}}\end{minipage}\par
 
 \medskip\noindent\begin{minipage}{\linewidth}\textbf{Poměr vah v~enginu, skutečnost: kategorie dominuje (80:10:10).}\par\smallskip
-{\small\begin{tabular}{>{\raggedright\arraybackslash}p{4.3cm}*{6}{>{\raggedleft\arraybackslash}p{1.45cm}}}
+{\small\begin{tabular}{>{\raggedright\arraybackslash}p{3.6cm}*{6}{>{\raggedleft\arraybackslash}p{1.6cm}}}
   \toprule
   \textbf{Varianta} & \textbf{Chyba odhadu} & \textbf{Shoda „zvlád\-nuto“} & \textbf{Úlohy v~zóně} & \textbf{Znalost cíle} & \textbf{Přírůstek celkem} & \textbf{1.~úloha z~cíle} \\
   \midrule
@@ -1015,7 +1023,7 @@ Banka úloh math\_tasks\_full\_20260828\_174135.json, 728 použitelných úloh, 
 \end{tabular}}\end{minipage}\par
 
 \medskip\noindent\begin{minipage}{\linewidth}\textbf{Poměr vah v~enginu, skutečnost: vyvážená (50:25:25).}\par\smallskip
-{\small\begin{tabular}{>{\raggedright\arraybackslash}p{4.3cm}*{6}{>{\raggedleft\arraybackslash}p{1.45cm}}}
+{\small\begin{tabular}{>{\raggedright\arraybackslash}p{3.6cm}*{6}{>{\raggedleft\arraybackslash}p{1.6cm}}}
   \toprule
   \textbf{Varianta} & \textbf{Chyba odhadu} & \textbf{Shoda „zvlád\-nuto“} & \textbf{Úlohy v~zóně} & \textbf{Znalost cíle} & \textbf{Přírůstek celkem} & \textbf{1.~úloha z~cíle} \\
   \midrule
@@ -1053,7 +1061,7 @@ Task Checker načítal MathLive a~Compute Engine z~neverzované adresy unpkg. Od
   \item \textbf{Další návrhy k~masce (zatím nezapracované):} režimy přípravy na 1.~a~2.~zápočtový test, opravný test a~zkoušku (sloupce E až H tabulky) se zpětnou vazbou při splnění; požadavky na dovednosti a~vlastnosti (např. Dovednost - Derivování 80\,\% místo čtyř kategorií derivací); nová kategorie Monotonie a~extrémy - kvadratická s~úlohami \texttt{cv01\_29} až \texttt{cv01\_37}.
   \item \textbf{Kalibrace vah, masek a~IRT z~logů} (zpětnovazebné zdokonalování): simulace ukazuje, že nejlepší poměr vah závisí na skutečné struktuře znalostí, kterou poznáme až z~dat.
   \item \textbf{Úlohy bez kategorie} engine nepoužívá, dokud je experti nezařadí.
-  \item \textbf{Bezpečnost pro ostrý provoz:} vyhodnocení na serveru, podepsaný token nebo LTI~1.3.
+  \item \textbf{Bezpečnost pro ostrý provoz:} identita studenta je od verze 2.2 podepsaná pluginem Moodlu (\texttt{/launch}); zbývá vyhodnocení odpovědí na serveru a~skrytí ovládání dema (autopilot, změna pravidla) pro studenty z~Moodlu.
 \end{itemize}
 
 % =============================================================================
@@ -1286,6 +1294,6 @@ WantedBy=multi-user.target
 
 \vspace{2em}
 \noindent\rule{\linewidth}{0.4pt}\\[2pt]
-{\small\itshape Verze 2.0 (4.~11.~2026) doplňuje adaptivní engine a~demo učení, verze 2.1 masku kategorií podle tabulky J.~Medkové. Další rozšíření přijde s~pilotem a~integrací do Moodlu.}
+{\small\itshape Verze 2.0 (4.~11.~2026) doplňuje adaptivní engine a~demo učení, verze 2.1 masku kategorií podle tabulky J.~Medkové, verze 2.2 přihlášení studenta z~Moodlu podepsaným odkazem. Další rozšíření přijde s~pilotem a~integrací do Moodlu.}
 
 \end{document}

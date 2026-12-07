@@ -8,6 +8,8 @@ Minimální Flask aplikace pro kontrolu importovaných úloh:
   POST /api/tasks/<task_id>     → uložit změny v úloze
   DELETE /api/tasks/<task_id>   → smazat úlohu
   GET  /learn, /learn/<id>      → demo adaptivního učení (learn.py, engine/)
+  GET  /launch                  → přihlášení studenta podepsaným odkazem z Moodlu (moodle_launch.py)
+  GET  /moodle                  → stránka studenta z Moodlu (jen s platnou session)
 """
 
 import os
@@ -60,6 +62,12 @@ app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 APP_PASSWORD = os.environ.get("APP_PASSWORD", "kikmjenejlepsi")
 app.secret_key = os.environ.get("FLASK_SECRET_KEY") or secrets.token_hex(32)
 app.permanent_session_lifetime = timedelta(days=int(os.environ.get("APP_SESSION_DAYS", "30")))
+# Cookie session: jen přes HTTPS (lokálně lze vypnout SESSION_COOKIE_SECURE=0), SameSite=Lax.
+app.config.update(
+    SESSION_COOKIE_SECURE=os.environ.get("SESSION_COOKIE_SECURE", "1") != "0",
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_HTTPONLY=True,
+)
 
 
 def require_login(view):
@@ -81,7 +89,9 @@ def require_login(view):
 SessionLocal = init_db(DB_URL)
 
 import learn  # noqa: E402  (potřebuje SessionLocal)
+import moodle_launch  # noqa: E402
 learn.init(app, SessionLocal)
+moodle_launch.init(app, SessionLocal)
 
 
 @app.after_request
