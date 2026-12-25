@@ -20,7 +20,7 @@ The data does not produce a grade.
 
 | Topic | Rule |
 |---|---|
-| Completion | At least 10 answered tasks, or all selected categories mastered. AdaptMath has no more tasks for a student who has mastered them. The teacher can change the number in Moodle. |
+| Completion | At least 10 answered tasks, or all selected categories mastered. AdaptMath has no more tasks for a student who has mastered them. The teacher can change the number in Moodle, or require mastery of all categories as well. |
 | Answered task | Correct and incorrect answers count. "Nevím" and autopilot answers do not. |
 | Activity | An activity counts answers to tasks from its category groups and to the prerequisites AdaptMath chose on the way to them. |
 | Course | Only answers given after opening AdaptMath from that course count. |
