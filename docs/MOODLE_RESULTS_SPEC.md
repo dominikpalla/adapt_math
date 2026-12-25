@@ -25,6 +25,7 @@ The data does not produce a grade.
 | Activity | An activity counts answers to tasks from its category groups and to the prerequisites AdaptMath chose on the way to them. |
 | Course | Only answers given after opening AdaptMath from that course count. |
 | Moodle sites | Test Moodle and main Moodle share one AdaptMath instance. Each has its own secret. |
+| Locking | An activity can stay locked until the student meets the prerequisites from the mask table in AdaptMath. Moodle does not define its own rules. |
 | Retention | Moodle keeps the results for the whole semester. |
 | Categories | The teacher selects one or more category groups. No selection means all groups. |
 | Mastered category | P is at least `mastery_threshold` (0.9 today) and the category has tasks. |
@@ -93,19 +94,22 @@ A failed check returns 403 without details and the reason goes to the log. A val
   "course_id": "64",
   "generated_at": 1795790001,
   "categories": ["Limita - VOAL (dosazení)", "Limita - LVL (krácení)"],
+  "newcomer_locked": {"needs": ["funkce"], "next": ["ss"]},
   "students": [
     {
       "pid": "e22fd69a80abb2ff596a5293aaa5b5fc9cf53eb4147e75a14e5dc6d50f64cd2e",
       "answered": 12,
       "mastered": 1,
       "total": 2,
-      "last_answer_at": 1795780000
+      "last_answer_at": 1795780000,
+      "locked": null
     }
   ]
 }
 ```
 
-- A student appears once they have at least one counted answer in the course.
+- A student appears once they have at least one counted answer in the course. For the selected groups `answered` can be 0, and `last_answer_at` is then null.
+- `locked` is null when the prerequisite mask opens at least one category of the selected groups to the student. Otherwise `needs` lists the groups that the first category still requires, and `next` the groups through which the way there leads now. `newcomer_locked` is the same for a student without answers.
 - `answered` counts answers where the category of the task, or the goal for which it was chosen, belongs to the selected groups. A prerequisite can therefore count for two activities.
 - `categories` lists the categories in the selected groups that have tasks. Moodle calls them subcategories and shows them on the activity page. `total` is their number.
 - A course without data returns 200 and an empty list.

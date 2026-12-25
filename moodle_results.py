@@ -22,7 +22,7 @@ import time
 from flask import Blueprint, jsonify, request
 
 import moodle_launch
-from engine import core
+from engine import core, mask
 from model import LearnerInteraction, LearnerProfile, MathTask
 from moodle_launch import CLOCK_SKEW, MAX_AGE, LaunchError
 from tasks.knowledge_weights import TASK_CATEGORIES, WEIGHT_GROUPS
@@ -87,22 +87,42 @@ def in_groups(category, selection, groups):
     return not groups or bool({WEIGHT_GROUPS.get(category), WEIGHT_GROUPS.get(goal)} & groups)
 
 
-def practicable_categories(db, groups):
+def practicable_categories(pool, groups):
     """Kategorie s úlohami v daných skupinách, v pořadí číselníku. Prázdné skupiny = všechny."""
-    with_tasks = {t.category for t in core.build_pool(db.query(MathTask).all())}
+    with_tasks = {t.category for t in pool}
     return [c for c in TASK_CATEGORIES if c in with_tasks and (not groups or WEIGHT_GROUPS[c] in groups)]
 
 
-def course_results(db, site, course_id, groups, categories):
-    """Seznam studentů s aspoň jednou započtenou odpovědí v kurzu a vybraných skupinách."""
+def locked(mastery, pool, categories, params):
+    """None, když maska studentovi otevírá aspoň jednu z kategorií. Jinak skupiny, které
+    první z nich (podle kurikula) ještě vyžaduje (needs), a ty, přes které k ní teď vede cesta (next)."""
+    if not categories:
+        return None
+    view, practicable = core._mask_view(mastery, pool, params)
+    args = core._mask_args(params)
+    if any(mask.is_unlocked(c, view, **args) for c in categories):
+        return None
+    goal = core.curriculum_order(categories)[0]
+    path = [c for c in mask.frontier_towards(goal, view, **args) if c in practicable]
+    unmet = [c for c in mask.unmet_prerequisites(goal, view, **args) if c in practicable] or path
+    order = list(dict.fromkeys(WEIGHT_GROUPS[c] for c in TASK_CATEGORIES))
+    return {"needs": sorted({WEIGHT_GROUPS[c] for c in unmet}, key=order.index),
+            "next": sorted({WEIGHT_GROUPS[c] for c in path}, key=order.index)}
+
+
+def course_results(db, site, course_id, groups, categories, pool):
+    """Studenti s aspoň jednou započtenou odpovědí v kurzu. Ve vybraných skupinách může být nula odpovědí."""
     in_course = (LearnerInteraction.site == site, LearnerInteraction.course_id == course_id)
     answered, last = {}, {}
     rows = (db.query(LearnerInteraction.learner_id, LearnerInteraction.answers, LearnerInteraction.ts,
                      LearnerInteraction.category, LearnerInteraction.selection)
             .filter(*in_course))
     for pid, answers, ts, category, selection in rows:
-        if is_counted(answers) and in_groups(category, selection, groups):
-            answered[pid] = answered.get(pid, 0) + 1
+        if not is_counted(answers):
+            continue
+        answered.setdefault(pid, 0)
+        if in_groups(category, selection, groups):
+            answered[pid] += 1
             last[pid] = max(last.get(pid, 0), ts)
     if not answered:
         return []
@@ -117,7 +137,8 @@ def course_results(db, site, course_id, groups, categories):
         "mastered": sum(1 for c in categories
                         if mastery[pid].get(c, params.p0) >= params.mastery_threshold),
         "total": len(categories),
-        "last_answer_at": int(last[pid]),
+        "last_answer_at": int(last[pid]) if pid in last else None,
+        "locked": locked(mastery[pid], pool, categories, params),
     } for pid in sorted(answered)]
 
 
@@ -137,12 +158,14 @@ def results():
         return jsonify({"error": "Unknown groups: " + ",".join(unknown)}), 400
     db = SessionLocal()
     try:
-        categories = practicable_categories(db, groups)
-        students = course_results(db, site, data["course_id"], groups, categories)
+        pool = core.build_pool(db.query(MathTask).all())
+        categories = practicable_categories(pool, groups)
+        students = course_results(db, site, data["course_id"], groups, categories, pool)
+        newcomer = locked(core.initial_mastery(core.Params()), pool, categories, core.Params())
     finally:
         db.close()
     log.info("results ok: moodle %s, course %s, students %d", site, data["course_id"], len(students))
     r = jsonify({"v": 1, "course_id": data["course_id"], "generated_at": int(now),
-                 "categories": categories, "students": students})
+                 "categories": categories, "newcomer_locked": newcomer, "students": students})
     r.headers["Cache-Control"] = "no-store"
     return r

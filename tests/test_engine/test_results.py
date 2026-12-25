@@ -137,7 +137,7 @@ class CountingTest(ResultsTestCase):
         self.assertEqual(data["course_id"], COURSE)
         self.assertEqual(len(data["students"]), 1)
         s = data["students"][0]
-        self.assertEqual(set(s), {"pid", "answered", "mastered", "total", "last_answer_at"})
+        self.assertEqual(set(s), {"pid", "answered", "mastered", "total", "last_answer_at", "locked"})
         self.assertEqual((s["pid"], s["answered"], s["total"]), (pid, 2, 2))
         self.assertAlmostEqual(s["last_answer_at"], time.time(), delta=5)
 
@@ -175,7 +175,7 @@ class CountingTest(ResultsTestCase):
         self.assertEqual(progress("limita"), (1, 1))
         self.assertEqual(progress("derivace"), (0, 1))
         self.assertEqual(progress("derivace,limita"), (1, 2))
-        self.assertEqual(self.results(groups="ui")["students"], [])
+        self.assertEqual(progress("ui"), (0, 0))
 
     def test_category_names_match_the_total(self):
         limita, derivace = category_of("limita"), category_of("derivace")
@@ -196,8 +196,9 @@ class CountingTest(ResultsTestCase):
         self.answer(client, pid)
 
         def answered(groups):
-            students = self.results(groups=groups)["students"]
-            return students[0]["answered"] if students else 0
+            s = self.results(groups=groups)["students"][0]
+            self.assertEqual(s["last_answer_at"] is None, s["answered"] == 0)
+            return s["answered"]
         self.assertEqual(answered(""), 3)
         self.assertEqual(answered("limita"), 1)
         self.assertEqual(answered("derivace"), 2)
@@ -256,6 +257,44 @@ class TwoMoodlesTest(ResultsTestCase):
                                        (moodle_results.sign, request_params(), "/results")):
                 r = app.test_client().get(path, query_string=self.signed(sign, params, ""))
                 self.assertEqual(r.status_code, 403)
+
+
+class LockedTest(ResultsTestCase):
+    """Co studentovi otevírá maska kategorií."""
+
+    def setUp(self):
+        super().setUp()
+        self.ss, self.obor, self.limita = "SŠ - Rovnice", "Funkce - Definiční obor", "Limita - VOAL (dosazení)"
+        db = SessionLocal()
+        db.query(MathTask).delete()
+        for i, c in enumerate((self.ss, self.obor, self.limita)):
+            db.add(MathTask(task_id=f"m{i}", content_latex="x", category=c, irt_difficulty=0.0, irt_discrimination=1.0,
+                            knowledge_vector={c: 100}, results=[{"key": "x", "type": "decimal", "expected": 1}]))
+        db.commit()
+        db.close()
+
+    def test_newcomer(self):
+        def newcomer(groups):
+            return self.results(groups=groups)["newcomer_locked"]
+        self.assertIsNone(newcomer("ss"))
+        self.assertIsNone(newcomer(""))
+        self.assertIsNone(newcomer("limita,ss"))  # aspoň jedna kategorie je otevřená
+        self.assertIsNone(newcomer("ui"))         # bez úloh není co zamknout
+        self.assertEqual(newcomer("funkce"), {"needs": ["ss"], "next": ["ss"]})
+        self.assertEqual(newcomer("limita"), {"needs": ["funkce"], "next": ["ss"]})
+
+    def test_unlocks_with_mastery(self):
+        client, pid = self.login()
+        self.answer(client, pid)
+
+        def state(groups):
+            return self.results(groups=groups)["students"][0]["locked"]
+        self.assertEqual(state("funkce")["needs"], ["ss"])
+        self.set_mastery(pid, self.ss, 0.6)
+        self.assertIsNone(state("funkce"))
+        self.assertEqual(state("limita"), {"needs": ["funkce"], "next": ["funkce"]})
+        self.set_mastery(pid, self.obor, 0.8)
+        self.assertIsNone(state("limita"))
 
 
 class LaunchTargetTest(ResultsTestCase):
