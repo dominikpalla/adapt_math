@@ -1,6 +1,6 @@
 # Moodle results specification
 
-Status: draft for discussion, 25 December 2026. The AdaptMath part (sections 3 to 5) is implemented in the branch `moodle-connect`. The Moodle part (section 6) is implemented as the activity `mod_adaptmath` 0.1 and tested in a local Moodle 5.3.
+Status: draft for discussion, 25 December 2026. The AdaptMath part (sections 3 to 5) is implemented in the branch `moodle-connect`. The Moodle part (section 6) is implemented as the activity `mod_adaptmath` 0.2 and tested in a local Moodle 5.3.
 
 ## 1. Goal
 
@@ -28,7 +28,7 @@ The data does not produce a grade.
 | Categories | The teacher selects one or more category groups. No selection means all groups. |
 | Mastered category | P is at least `mastery_threshold` (0.9 today) and the category has tasks. |
 
-Mastery belongs to the student, not to the course. A student who mastered a category in one course has it mastered in every course.
+Progress belongs to one course. The pseudonym is derived from the user ID and the course ID, so a student has a separate profile in every course and starts from zero in a new or copied course. AdaptMath cannot link the profiles of one person.
 
 ## 3. Request
 
@@ -74,7 +74,7 @@ Course IDs are unique only within one Moodle, so every Moodle has its own secret
 | `ADAPTMATH_LAUNCH_SECRET` | `default` |
 | `ADAPTMATH_LAUNCH_SECRET_KURZY` | `kurzy` |
 
-The suffix is free to choose. A site receives only the results of its own courses. The secrets must differ from each other. The pseudonym keys must differ as well, otherwise two people with the same user ID on two sites would share one profile. A person who uses both sites therefore has two separate profiles.
+The suffix is free to choose. A site receives only the results of its own courses. The secrets must differ from each other. The pseudonym keys must differ as well, otherwise two people with the same user ID and course ID on two sites would share one profile.
 
 Results are stored under the site name. The name must not change during a semester, but the secret can.
 
@@ -129,7 +129,7 @@ Older answers have no course and do not count towards completion. They still cou
 
 ## 6. Changes in Moodle
 
-1. A new activity module, `mod_adaptmath`, replaces the URL activity. It depends on `local_adaptmath`, which keeps the secrets and the launch, so pseudonyms do not change.
+1. A new activity module, `mod_adaptmath`, replaces the URL activity. It also contains the launch and the secrets, so it replaces `local_adaptmath` and the administrator installs one plugin. It takes over the settings of the old plugin. Pseudonyms change, so progress from earlier tests is not kept.
 2. The teacher sets the number of tasks for completion and the category groups.
 3. A scheduled task requests the results every hour, one request per activity.
 4. Moodle calculates the pseudonym of each enrolled student and matches it with the response. Unknown pseudonyms are ignored.
@@ -144,10 +144,11 @@ By default Moodle does not let its server request internal addresses. AdaptMath 
 - The browser reports whether an answer is correct, so the number of mastered categories can be forged. This is one reason not to use it for grading.
 - Errors in answer checking affect the number of mastered categories. They should be fixed before the pilot.
 - One browser holds one AdaptMath session. If a student opens AdaptMath from two courses, new answers count for the course opened last.
+- Courses are expected to be copied for a new semester. If a course is reset and used again, its ID stays the same and AdaptMath still has the earlier answers of returning students.
+- A course without an end date keeps the results until it is reset or the activity is deleted.
 
 ## 8. Open questions
 
 1. How long should AdaptMath itself keep answers and profiles?
-2. Should results have a start date? If a course is reused, a student who repeats it brings the answers from the previous year, because AdaptMath still has them. A course without an end date also keeps the results until it is reset.
 
 The rules in section 2 were accepted for now on 25 December 2026 and can be revised after the pilot.
