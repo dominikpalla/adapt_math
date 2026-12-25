@@ -109,7 +109,7 @@
     \textbf{Pracoviště:} & Fakulta informatiky a managementu, Univerzita Hradec Králové \\[3pt]
     \textbf{Doba řešení:} & 09/2025 -- 02/2029 \\[3pt]
     \textbf{Autor dokumentace:} & Ing.~Dominik Palla, Ph.D. \\[3pt]
-    \textbf{Verze:} & 2.2 \\[3pt]
+    \textbf{Verze:} & 2.3 \\[3pt]
     \textbf{Datum:} & \today \\
   \end{tabular}
 
@@ -187,6 +187,8 @@ Adaptivní engine (IRT, BKT, personalizace) zatím není součástí --- bude p�
 adapt_math/
   app.py                   # Flask aplikace (routes, API)
   learn.py                 # demo adaptivniho uceni /learn
+  moodle_launch.py         # prihlaseni z Moodlu /launch, /moodle
+  moodle_results.py        # vysledky kurzu pro Moodle /results
   database.py              # init_db (SQLAlchemy engine + session)
   model.py                 # ORM: MathTask, LearnerProfile, LearnerInteraction
   engine/                  # vahy, maska, BKT/IRT, simulace
@@ -792,7 +794,9 @@ Verze 2.1 (4.~11.~2026, večer) nahrazuje pracovní graf prerekvizit s~jedním p
   \texttt{scripts/agent\_walkthrough.py} & agenti procházejí demo přes HTTP API \\
   \texttt{scripts/deploy\_engine.sh} & nasazení na produkci se zálohou \\
   \texttt{moodle\_launch.py} & přihlášení studenta podepsaným odkazem z~Moodlu (\texttt{/launch}, \texttt{/moodle}) \\
+  \texttt{moodle\_results.py} & výsledky kurzu pro Moodle (\texttt{/results}) \\
   \texttt{scripts/make\_launch\_link.py} & testovací podepsaný odkaz bez Moodlu \\
+  \texttt{scripts/migrate\_add\_course.py} & sloupce \texttt{site} a~\texttt{course\_id} v~DB (nanečisto / \texttt{-{}-commit}) \\
   \texttt{tests/test\_engine/} & jednotkové testy enginu, přihlášení a~výsledků pro Moodle, viz sekce~\ref{sec:testy} \\
   \texttt{tests/test\_assignments/} & testy vyhodnocení odpovědí na úlohy \\
   \bottomrule
@@ -949,14 +953,23 @@ Stránka ukazuje úlohu s~posuvníkem jistoty a~volbou nápovědy, vysvětlení 
   \texttt{DELETE} & \texttt{/api/learn/<id>} & úklid, jen pro ID \texttt{agent-*} \\
   \texttt{GET} & \texttt{/launch} & přihlášení podepsaným odkazem z~Moodlu \\
   \texttt{GET} & \texttt{/moodle} & stránka studenta z~Moodlu (jen se session) \\
+  \texttt{GET} & \texttt{/results} & výsledky kurzu pro Moodle (podepsané) \\
   \bottomrule
 \end{tabular}
 
-\paragraph{Tabulky.} \texttt{learner\_profiles} (vektor znalostí, cíl, pravidlo, aktuální úloha a~důvod jejího výběru) a~\texttt{learner\_interactions} (každá odpověď: úloha, kategorie, správnost, jistota, nápověda, čas, vektor vah v~okamžiku odpovědi, změny $P$ před a~po, důvod výběru). Logy jsou podkladem pro empirickou kalibraci IRT ($b$, $a$), vah a~masek. Tabulky vznikají přes \texttt{create\_all} při startu, stávající data se nemění.
+\paragraph{Tabulky.} \texttt{learner\_profiles} (vektor znalostí, cíl, pravidlo, aktuální úloha a~důvod jejího výběru) a~\texttt{learner\_interactions} (každá odpověď: Moodle a~kurz, úloha, kategorie, správnost, jistota, nápověda, čas, vektor vah v~okamžiku odpovědi, změny $P$ před a~po, důvod výběru). Logy jsou podkladem pro empirickou kalibraci IRT ($b$, $a$), vah a~masek. Tabulky vznikají přes \texttt{create\_all} při startu, stávající data se nemění.
 
-\paragraph{Přihlášení z~Moodlu (v2.2, 7.~12.~2026).} Moodle plugin \texttt{local\_adaptmath} (K.~Šteflovič) přesměruje studenta na \texttt{/launch} s~podepsaným odkazem: \texttt{v}, \texttt{pid} (pseudonym, HMAC-SHA256 z~ID uživatele v~Moodlu, 64 hex znaků), \texttt{course\_id}, \texttt{role}, \texttt{ts}, \texttt{nonce} a~\texttt{sig} $=$ HMAC-SHA256 se sdíleným klíčem \texttt{ADAPTMATH\_LAUNCH\_SECRET} nad zprávou \texttt{v|pid|course\_id|role|ts|nonce}. Endpoint (\texttt{moodle\_launch.py}, podle \texttt{LAUNCH\_SPEC.md}) postupně ověří úplnost, podpis v~konstantním čase, formát hodnot, stáří odkazu (nejvýš 60~s, z~budoucnosti nejvýš 30~s) a~jednorázovost \texttt{nonce} (tabulka \texttt{launch\_nonces}, záznamy starší 10~minut se mažou). Pak vymaže session, uloží do ní \texttt{student\_pid}, \texttt{course\_id} a~\texttt{role} a~přesměruje na \texttt{/moodle} bez parametrů. Při jakékoli chybě vrací 403 bez podrobností, důvod zapíše do logu služby.
+\paragraph{Přihlášení z~Moodlu (v2.2, 7.~12.~2026).} Moodle plugin \texttt{mod\_adaptmath} (K.~Šteflovič; do verze 2.2 \texttt{local\_adaptmath}) přesměruje studenta na \texttt{/launch} s~podepsaným odkazem: \texttt{v}, \texttt{pid} (pseudonym, HMAC-SHA256 z~ID uživatele a~ID kurzu, 64 hex znaků), \texttt{course\_id}, \texttt{role}, \texttt{ts}, \texttt{nonce} a~\texttt{sig} $=$ HMAC-SHA256 se sdíleným klíčem \texttt{ADAPTMATH\_LAUNCH\_SECRET} nad zprávou \texttt{v|pid|course\_id|role|ts|nonce}. Endpoint (\texttt{moodle\_launch.py}, podle \texttt{LAUNCH\_SPEC.md}) postupně ověří úplnost, podpis v~konstantním čase, formát hodnot, stáří odkazu (nejvýš 60~s, z~budoucnosti nejvýš 30~s) a~jednorázovost \texttt{nonce} (tabulka \texttt{launch\_nonces}, záznamy starší 10~minut se mažou). Pak vymaže session, uloží do ní \texttt{student\_pid}, \texttt{course\_id} a~\texttt{role} a~přesměruje na \texttt{/moodle} bez parametrů. Při jakékoli chybě vrací 403 bez podrobností, důvod zapíše do logu služby.
 
 Student se dál pozná jen podle session. Pseudonym (64 hex znaků) v~adrese \texttt{/learn/<id>} i~\texttt{/api/learn/<id>/\dots} pustí aplikace jen tomu, komu patří session; jinak vrátí 403 s~výzvou otevřít aplikaci z~Moodlu. Session studenta platí nejvýš 4~hodiny od přihlášení. Cookie session je \texttt{Secure}, \texttt{HttpOnly} a~\texttt{SameSite=Lax} (lokálně lze \texttt{Secure} vypnout \texttt{SESSION\_COOKIE\_SECURE=0}). Ostatní ID (demo týmu) zůstávají otevřená. Testy: \texttt{tests/test\_engine/test\_launch.py} včetně kontrolního příkladu ze specifikace.
+
+\paragraph{Výsledky pro Moodle (v2.3, 25.~12.~2026).} Aktivita \texttt{mod\_adaptmath} v~kurzu ukazuje postup studentů a~označí splnění. Moodle si jednou za hodinu vyžádá výsledky kurzu podepsaným požadavkem \texttt{GET /results} (\texttt{moodle\_results.py}); AdaptMath sám Moodle nevolá. Pro každý pseudonym vrátí jen počet odpovědí, počet zvládnutých kategorií z~vybraných skupin a~čas poslední odpovědi. Odhad $P$ ani jednotlivé odpovědi se neposílají a~známka z~nich nevzniká. Počítají se správné i~chybné odpovědi, ne \emph{Nevím} ani autopilot. Podpis má jiný tvar než u~\texttt{/launch}, takže jeden nelze použít místo druhého; stáří a~\texttt{nonce} se kontrolují stejně. Úplný popis včetně kontrolního příkladu je v~\texttt{docs/MOODLE\_RESULTS\_SPEC.md}.
+
+\begin{itemize}
+  \item \textbf{Více Moodlů.} Každý Moodle má vlastní podpisový klíč a~podle něj ho aplikace pozná (sloupec \texttt{site}). \texttt{ADAPTMATH\_LAUNCH\_SECRET} je \texttt{default}, další se přidá příponou, např. \texttt{ADAPTMATH\_LAUNCH\_SECRET\_KURZY} je \texttt{kurzy}. Moodle dostane jen výsledky svých kurzů.
+  \item \textbf{Každý kurz od nuly.} Pseudonym závisí i~na kurzu, student má tedy v~každém kurzu vlastní profil a~v~novém nebo zkopírovaném kurzu začíná znovu.
+  \item \textbf{Ovládání dema.} Studentovi z~Moodlu se nezobrazí autopilot, změna pravidla, startovní profil ani \emph{Začít znovu}. Reset a~autopilota odmítne i~API (403), změnu pravidla a~startovní profil z~adresy ignoruje.
+\end{itemize}
 
 \paragraph{Omezení pro ostrý provoz.} Správné výsledky odcházejí do prohlížeče a~správnost odpovědi hlásí prohlížeč. Před ostrým provozem patří vyhodnocení na server.
 
@@ -1064,7 +1077,7 @@ Task Checker načítal MathLive a~Compute Engine z~neverzované adresy unpkg. Od
   \item \textbf{Další návrhy k~masce (zatím nezapracované):} režimy přípravy na 1.~a~2.~zápočtový test, opravný test a~zkoušku (sloupce E až H tabulky) se zpětnou vazbou při splnění; požadavky na dovednosti a~vlastnosti (např. Dovednost - Derivování 80\,\% místo čtyř kategorií derivací); nová kategorie Monotonie a~extrémy - kvadratická s~úlohami \texttt{cv01\_29} až \texttt{cv01\_37}.
   \item \textbf{Kalibrace vah, masek a~IRT z~logů} (zpětnovazebné zdokonalování): simulace ukazuje, že nejlepší poměr vah závisí na skutečné struktuře znalostí, kterou poznáme až z~dat.
   \item \textbf{Úlohy bez kategorie} engine nepoužívá, dokud je experti nezařadí.
-  \item \textbf{Bezpečnost pro ostrý provoz:} identita studenta je od verze 2.2 podepsaná pluginem Moodlu (\texttt{/launch}); zbývá vyhodnocení odpovědí na serveru a~skrytí ovládání dema (autopilot, změna pravidla) pro studenty z~Moodlu.
+  \item \textbf{Bezpečnost pro ostrý provoz:} identita studenta je od verze 2.2 podepsaná pluginem Moodlu (\texttt{/launch}); ovládání dema je pro studenty z~Moodlu od verze 2.3 skryté a~zablokované. Zbývá vyhodnocení odpovědí na serveru.
 \end{itemize}
 
 % =============================================================================
@@ -1160,6 +1173,8 @@ Pro produkci preferujeme všechny citlivé hodnoty mimo zdrojový kód:
   \texttt{APP\_PASSWORD}       & Heslo pro Flask login screen. \\
   \texttt{FLASK\_SECRET\_KEY}  & Hex string pro podepisování session cookies. \\
   \texttt{APP\_SESSION\_DAYS}  & Doba platnosti session (default 30). \\
+  \texttt{ADAPTMATH\_LAUNCH\_SECRET} & Podpisový klíč sdílený s~Moodlem. \\
+  \texttt{ADAPTMATH\_LAUNCH\_SECRET\_<NAZEV>} & Klíč pro další Moodle (volitelné). \\
   \bottomrule
 \end{tabular}
 
@@ -1183,9 +1198,15 @@ Bez Node.js nebo bez knihoven se tyto testy přeskočí a~ostatní proběhnou. Z
 
 \subsection{Opětovné nasazení po změně schématu}
 
-Jelikož v~aktuální fázi nepoužíváme migrace (Alembic), po každé změně sloupců v~\texttt{model.py} stačí spustit znovu \texttt{python seed\_db.py} --- skript provede \texttt{DROP TABLE \dots\ CASCADE} a \texttt{CREATE TABLE} dle aktuálního ORM modelu, načež úlohy vloží znovu.
+\textbf{Jen pro lokální vývoj:} jelikož v~aktuální fázi nepoužíváme migrace (Alembic), po změně sloupců tabulky \texttt{math\_tasks} v~\texttt{model.py} stačí spustit znovu \texttt{python seed\_db.py} --- skript provede \texttt{DROP TABLE \dots\ CASCADE} a \texttt{CREATE TABLE} dle aktuálního ORM modelu, načež úlohy vloží znovu.
 
-\textbf{Pozor:} drop \& recreate ztrácí veškerá data nasazená přes UI (ručně upravené kategorie, vektory znalostí). Pro produkci je nutné zavést migrace.
+\textbf{Pozor:} drop \& recreate ztrácí veškerá data nasazená přes UI (ručně upravené kategorie, vektory znalostí). Na produkci ho proto po změně schématu nespouštějte. Tabulky studentů navíc \texttt{seed\_db.py} nemění a~\texttt{create\_all} do existující tabulky sloupce nepřidá.
+
+\paragraph{Přechod na verzi 2.3.} Tabulka \texttt{learner\_interactions} má nové sloupce \texttt{site} a~\texttt{course\_id} a~index. Přidá je skript, který nemění uložená data a~lze ho pustit opakovaně. Spusťte ho po \texttt{git pull} a~po záloze DB, \textbf{před} restartem služby; bez nich nová verze neuloží odpovědi. Bez \texttt{-{}-commit} jen vypíše, co by udělal:
+
+\begin{lstlisting}[style=shell]
+DATABASE_URL=... .venv/bin/python scripts/migrate_add_course.py --commit
+\end{lstlisting}
 
 % =============================================================================
 \section{Nasazení do produkce (UHK)}
@@ -1231,6 +1252,7 @@ Environment="DATABASE_URL=postgresql://adaptmath_user:***@localhost:5432/adaptma
 Environment="APP_PASSWORD=***"
 Environment="FLASK_SECRET_KEY=<64 hex chars>"
 Environment="APP_SESSION_DAYS=30"
+Environment="ADAPTMATH_LAUNCH_SECRET=***"
 ExecStart=/home/moodlepalla/adapt_math/.venv/bin/python -m flask --app app run --host 127.0.0.1 --port 5000
 Restart=on-failure
 RestartSec=3
@@ -1265,7 +1287,7 @@ WantedBy=multi-user.target
 \begin{itemize}
   \item \textbf{Werkzeug dev server} --- aktuálně Flask běží přes \texttt{flask run}, což je vývojový server. Pro skutečnou produkci by bylo lepší přepnout na \texttt{gunicorn} (jednoduchá změna v \texttt{ExecStart}).
   \item \textbf{SSL certifikát} --- ručně instalovaný v~\texttt{/etc/ssl/certs/moodlefim.crt}, vyžaduje pravidelnou obnovu (řeší IT UHK; není Let's Encrypt s~auto-renew).
-  \item \textbf{Žádné DB migrace} --- viz „Opětovné nasazení po změně schématu" výše.
+  \item \textbf{Žádný migrační nástroj}, změny sloupců řeší jednorázové skripty --- viz „Opětovné nasazení po změně schématu" výše.
   \item \textbf{Jediný globální účet} --- všichni členové týmu sdílí jedno heslo. Pro plnohodnotný multi-user režim budeme potřebovat Flask-Login a tabulku \texttt{users}.
 \end{itemize}
 
@@ -1315,6 +1337,6 @@ WantedBy=multi-user.target
 
 \vspace{2em}
 \noindent\rule{\linewidth}{0.4pt}\\[2pt]
-{\small\itshape Verze 2.0 (4.~11.~2026) doplňuje adaptivní engine a~demo učení, verze 2.1 masku kategorií podle tabulky J.~Medkové, verze 2.2 přihlášení studenta z~Moodlu podepsaným odkazem. Další rozšíření přijde s~pilotem a~integrací do Moodlu.}
+{\small\itshape Verze 2.0 (4.~11.~2026) doplňuje adaptivní engine a~demo učení, verze 2.1 masku kategorií podle tabulky J.~Medkové, verze 2.2 přihlášení studenta z~Moodlu podepsaným odkazem, verze 2.3 výsledky kurzu pro Moodle. Další rozšíření přijde s~pilotem a~integrací do Moodlu.}
 
 \end{document}
