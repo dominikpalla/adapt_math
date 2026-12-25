@@ -1,6 +1,6 @@
 # Moodle results specification
 
-Status: draft for discussion, 25 December 2026. The AdaptMath part (sections 3 to 5) is implemented in the branch `moodle-connect`. The Moodle part (section 6) is not.
+Status: draft for discussion, 25 December 2026. The AdaptMath part (sections 3 to 5) is implemented in the branch `moodle-connect`. The Moodle part (section 6) is implemented as the activity `mod_adaptmath` 0.1 and tested in a local Moodle 5.3.
 
 ## 1. Goal
 
@@ -115,7 +115,7 @@ A failed check returns 403 without details and the reason goes to the log. A val
 3. For students from Moodle, ignore a starting profile given in the address, reject `reset` and `autopilot` with 403 and ignore a change of `rule` in `target`. Hide these controls on the page together with the starting profile and the link to another student.
 4. Keep the demo for team IDs unchanged.
 
-`create_all` does not add columns to an existing table, so the production database needs this before the new version starts:
+`create_all` does not add columns to an existing table, so the production database needs the script `scripts/migrate_add_course.py --commit` before the new version starts. It does the same as:
 
 ```sql
 ALTER TABLE learner_interactions ADD COLUMN IF NOT EXISTS site VARCHAR(32);
@@ -134,10 +134,10 @@ Older answers have no course and do not count towards completion. They still cou
 3. A scheduled task requests the results every hour, one request per activity.
 4. Moodle calculates the pseudonym of each enrolled student and matches it with the response. Unknown pseudonyms are ignored.
 5. Students see their own progress. Teachers see an overview of the course.
-6. Moodle stores only the number of answered tasks, mastered and total categories and the time of the last answer. It keeps them for the semester and deletes them after the course ends.
+6. Moodle stores only the number of answered tasks, mastered and total categories and the time of the last answer. It keeps them for the semester and deletes them 30 days after the course end date. The administrator can change the number of days. A course reset and deletion of the activity also remove them.
 7. The module implements the Moodle privacy API, because it stores data about students.
 
-By default Moodle does not let its server request internal addresses. AdaptMath runs on the same server as the Moodle on moodlefim, so the module may need an exception limited to the configured AdaptMath address.
+By default Moodle does not let its server request internal addresses. AdaptMath runs on the same server as the Moodle on moodlefim, so the administrator may need to turn on the setting for an internal address. The exception covers only the results address.
 
 ## 7. Known limits
 
@@ -147,7 +147,7 @@ By default Moodle does not let its server request internal addresses. AdaptMath 
 
 ## 8. Open questions
 
-1. What exactly marks the end of the semester for deletion, the course end date or a course reset by the teacher?
-2. How long should AdaptMath itself keep answers and profiles?
+1. How long should AdaptMath itself keep answers and profiles?
+2. Should results have a start date? If a course is reused, a student who repeats it brings the answers from the previous year, because AdaptMath still has them. A course without an end date also keeps the results until it is reset.
 
 The rules in section 2 were accepted for now on 25 December 2026 and can be revised after the pilot.
