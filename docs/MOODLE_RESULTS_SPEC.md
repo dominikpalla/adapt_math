@@ -1,6 +1,6 @@
 # Moodle results specification
 
-Status: draft for discussion, 25 December 2026. Nothing described here is implemented yet.
+Status: draft for discussion, 25 December 2026. The AdaptMath part (sections 3 to 5) is implemented in the branch `moodle-connect`. The Moodle part (section 6) is not.
 
 ## 1. Goal
 
@@ -11,7 +11,7 @@ Moodle receives:
 
 - the number of answered tasks, used for activity completion,
 - the number of mastered categories out of those selected for the course,
-- the time of the last answer.
+- the time of the last counted answer.
 
 Moodle does not receive the knowledge estimate P, individual answers, mistakes, confidence or time spent.
 The data does not produce a grade.
@@ -23,6 +23,8 @@ The data does not produce a grade.
 | Completion | At least 10 answered tasks. The teacher can change the number in Moodle. |
 | Answered task | Correct and incorrect answers count. "Nevím" and autopilot answers do not. |
 | Course | Only answers given after opening AdaptMath from that course count. |
+| Moodle sites | Test Moodle and main Moodle share one AdaptMath instance. Each has its own secret. |
+| Retention | Moodle keeps the results for the whole semester. |
 | Categories | The teacher selects one or more category groups. No selection means all groups. |
 | Mastered category | P is at least `mastery_threshold` (0.9 today) and the category has tasks. |
 
@@ -50,7 +52,7 @@ Group keys come from `GROUP_LABELS` in `tasks/knowledge_weights.py`:
 
 ```
 message = results|v|course_id|groups|ts|nonce
-sig     = HMAC-SHA256(ADAPTMATH_LAUNCH_SECRET, message)
+sig     = HMAC-SHA256(secret, message)
 ```
 
 The word `results` at the start keeps this signature separate from the one used by `/launch`, so a link for one endpoint cannot be used for the other.
@@ -62,6 +64,19 @@ secret:  test-secret
 message: results|1|64|derivace,limita|1795790000|0123456789abcdef0123456789abcdef
 sig:     d305f4f06c82cbf42652cccf4a7d5fbd2f69526d90d47c8286d31370f2a10eaa
 ```
+
+### Several Moodle sites
+
+Course IDs are unique only within one Moodle, so every Moodle has its own secret and AdaptMath recognises the site by the secret that matches the signature. The format of links and requests does not change.
+
+| Variable | Site name |
+|---|---|
+| `ADAPTMATH_LAUNCH_SECRET` | `default` |
+| `ADAPTMATH_LAUNCH_SECRET_KURZY` | `kurzy` |
+
+The suffix is free to choose. A site receives only the results of its own courses. The secrets must differ from each other. The pseudonym keys must differ as well, otherwise two people with the same user ID on two sites would share one profile. A person who uses both sites therefore has two separate profiles.
+
+Results are stored under the site name. The name must not change during a semester, but the secret can.
 
 ### Validation
 
@@ -95,16 +110,17 @@ A failed check returns 403 without details and the reason goes to the log. A val
 
 ## 5. Changes in AdaptMath
 
-1. Add a nullable column `course_id` to `learner_interactions` and fill it from the student session.
+1. Add nullable columns `site` and `course_id` to `learner_interactions` and fill them from the student session.
 2. Add the `/results` endpoint in a new module, `moodle_results.py`.
-3. For students from Moodle, reject `reset` and `autopilot` with 403 and ignore a change of `rule` in `target`. Hide these controls on the page together with the starting profile and the link to another student.
+3. For students from Moodle, ignore a starting profile given in the address, reject `reset` and `autopilot` with 403 and ignore a change of `rule` in `target`. Hide these controls on the page together with the starting profile and the link to another student.
 4. Keep the demo for team IDs unchanged.
 
 `create_all` does not add columns to an existing table, so the production database needs this before the new version starts:
 
 ```sql
+ALTER TABLE learner_interactions ADD COLUMN IF NOT EXISTS site VARCHAR(32);
 ALTER TABLE learner_interactions ADD COLUMN IF NOT EXISTS course_id VARCHAR(18);
-CREATE INDEX IF NOT EXISTS ix_learner_interactions_course ON learner_interactions (course_id);
+CREATE INDEX IF NOT EXISTS ix_learner_interactions_course ON learner_interactions (site, course_id);
 ```
 
 Older answers have no course and do not count towards completion. They still count towards mastery.
@@ -118,7 +134,8 @@ Older answers have no course and do not count towards completion. They still cou
 3. A scheduled task requests the results every hour, one request per activity.
 4. Moodle calculates the pseudonym of each enrolled student and matches it with the response. Unknown pseudonyms are ignored.
 5. Students see their own progress. Teachers see an overview of the course.
-6. The module implements the Moodle privacy API, because it stores data about students.
+6. Moodle stores only the number of answered tasks, mastered and total categories and the time of the last answer. It keeps them for the semester and deletes them after the course ends.
+7. The module implements the Moodle privacy API, because it stores data about students.
 
 By default Moodle does not let its server request internal addresses. AdaptMath runs on the same server as the Moodle on moodlefim, so the module may need an exception limited to the configured AdaptMath address.
 
@@ -127,11 +144,10 @@ By default Moodle does not let its server request internal addresses. AdaptMath 
 - The browser reports whether an answer is correct, so the number of mastered categories can be forged. This is one reason not to use it for grading.
 - Errors in answer checking affect the number of mastered categories. They should be fixed before the pilot.
 - One browser holds one AdaptMath session. If a student opens AdaptMath from two courses, new answers count for the course opened last.
-- Course IDs are unique only within one Moodle. One AdaptMath instance should therefore serve one Moodle, or the request needs a site identifier.
 
 ## 8. Open questions
 
-1. Are the rules in section 2 acceptable, mainly the number 10 and leaving out "Nevím"?
-2. Is selecting whole groups enough, or do teachers need single categories?
-3. Will test Moodle and main Moodle use the same AdaptMath instance?
-4. How long should Moodle keep the results after a course ends?
+1. What exactly marks the end of the semester for deletion, the course end date or a course reset by the teacher?
+2. How long should AdaptMath itself keep answers and profiles?
+
+The rules in section 2 were accepted for now on 25 December 2026 and can be revised after the pilot.
