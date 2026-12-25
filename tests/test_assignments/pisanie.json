@@ -1,0 +1,1283 @@
+[
+ {
+  "typ": "funkcia malými",
+  "druh": "spravna",
+  "napisane": "sin(x)",
+  "ocakavane": "\\sin x",
+  "ulozene": "\\sin\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia s prvým veľkým (Cos)",
+  "druh": "spravna",
+  "napisane": "Sin(x)",
+  "ocakavane": "\\sin x",
+  "ulozene": "S\\in\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia veľkými (COS)",
+  "druh": "spravna",
+  "napisane": "SIN(x)",
+  "ocakavane": "\\sin x",
+  "ulozene": "SIN\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia malými",
+  "druh": "spravna",
+  "napisane": "cos(x)",
+  "ocakavane": "\\cos x",
+  "ulozene": "\\cos\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia s prvým veľkým (Cos)",
+  "druh": "spravna",
+  "napisane": "Cos(x)",
+  "ocakavane": "\\cos x",
+  "ulozene": "Cos\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia veľkými (COS)",
+  "druh": "spravna",
+  "napisane": "COS(x)",
+  "ocakavane": "\\cos x",
+  "ulozene": "COS\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia malými",
+  "druh": "spravna",
+  "napisane": "tan(x)",
+  "ocakavane": "\\tan x",
+  "ulozene": "\\tan\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia s prvým veľkým (Cos)",
+  "druh": "spravna",
+  "napisane": "Tan(x)",
+  "ocakavane": "\\tan x",
+  "ulozene": "Tan\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia veľkými (COS)",
+  "druh": "spravna",
+  "napisane": "TAN(x)",
+  "ocakavane": "\\tan x",
+  "ulozene": "TAN\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia malými",
+  "druh": "spravna",
+  "napisane": "tg(x)",
+  "ocakavane": "\\tan x",
+  "ulozene": "\\operatorname{\\mathrm{tg}}\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia s prvým veľkým (Cos)",
+  "druh": "spravna",
+  "napisane": "Tg(x)",
+  "ocakavane": "\\tan x",
+  "ulozene": "Tg\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia veľkými (COS)",
+  "druh": "spravna",
+  "napisane": "TG(x)",
+  "ocakavane": "\\tan x",
+  "ulozene": "TG\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia malými",
+  "druh": "spravna",
+  "napisane": "cot(x)",
+  "ocakavane": "\\cot x",
+  "ulozene": "\\cot\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia s prvým veľkým (Cos)",
+  "druh": "spravna",
+  "napisane": "Cot(x)",
+  "ocakavane": "\\cot x",
+  "ulozene": "Cot\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia veľkými (COS)",
+  "druh": "spravna",
+  "napisane": "COT(x)",
+  "ocakavane": "\\cot x",
+  "ulozene": "COT\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia malými",
+  "druh": "spravna",
+  "napisane": "cotg(x)",
+  "ocakavane": "\\cot x",
+  "ulozene": "\\operatorname{\\mathrm{cotg}}\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia s prvým veľkým (Cos)",
+  "druh": "spravna",
+  "napisane": "Cotg(x)",
+  "ocakavane": "\\cot x",
+  "ulozene": "Co\\operatorname{\\mathrm{tg}}\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia veľkými (COS)",
+  "druh": "spravna",
+  "napisane": "COTG(x)",
+  "ocakavane": "\\cot x",
+  "ulozene": "COTG\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia malými",
+  "druh": "spravna",
+  "napisane": "ln(x)",
+  "ocakavane": "\\ln x",
+  "ulozene": "\\ln\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia s prvým veľkým (Cos)",
+  "druh": "spravna",
+  "napisane": "Ln(x)",
+  "ocakavane": "\\ln x",
+  "ulozene": "Ln\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia veľkými (COS)",
+  "druh": "spravna",
+  "napisane": "LN(x)",
+  "ocakavane": "\\ln x",
+  "ulozene": "LN\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia malými",
+  "druh": "spravna",
+  "napisane": "log(x)",
+  "ocakavane": "\\log x",
+  "ulozene": "\\log_{\\left(x\\right)}"
+ },
+ {
+  "typ": "funkcia s prvým veľkým (Cos)",
+  "druh": "spravna",
+  "napisane": "Log(x)",
+  "ocakavane": "\\log x",
+  "ulozene": "Log\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia veľkými (COS)",
+  "druh": "spravna",
+  "napisane": "LOG(x)",
+  "ocakavane": "\\log x",
+  "ulozene": "LOG\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia malými",
+  "druh": "spravna",
+  "napisane": "exp(x)",
+  "ocakavane": "e^x",
+  "ulozene": "\\exp\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia s prvým veľkým (Cos)",
+  "druh": "spravna",
+  "napisane": "Exp(x)",
+  "ocakavane": "e^x",
+  "ulozene": "Exp\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia veľkými (COS)",
+  "druh": "spravna",
+  "napisane": "EXP(x)",
+  "ocakavane": "e^x",
+  "ulozene": "EXP\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia malými",
+  "druh": "spravna",
+  "napisane": "arcsin(x)",
+  "ocakavane": "\\arcsin x",
+  "ulozene": "\\arcsin\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia s prvým veľkým (Cos)",
+  "druh": "spravna",
+  "napisane": "Arcsin(x)",
+  "ocakavane": "\\arcsin x",
+  "ulozene": "Arc\\sin\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia veľkými (COS)",
+  "druh": "spravna",
+  "napisane": "ARCSIN(x)",
+  "ocakavane": "\\arcsin x",
+  "ulozene": "ARCSIN\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia malými",
+  "druh": "spravna",
+  "napisane": "arccos(x)",
+  "ocakavane": "\\arccos x",
+  "ulozene": "\\arccos\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia s prvým veľkým (Cos)",
+  "druh": "spravna",
+  "napisane": "Arccos(x)",
+  "ocakavane": "\\arccos x",
+  "ulozene": "Arc\\cos\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia veľkými (COS)",
+  "druh": "spravna",
+  "napisane": "ARCCOS(x)",
+  "ocakavane": "\\arccos x",
+  "ulozene": "AR\\mathbb{C}OS\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia malými",
+  "druh": "spravna",
+  "napisane": "arctan(x)",
+  "ocakavane": "\\arctan x",
+  "ulozene": "\\arctan\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia s prvým veľkým (Cos)",
+  "druh": "spravna",
+  "napisane": "Arctan(x)",
+  "ocakavane": "\\arctan x",
+  "ulozene": "Arc\\tan\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia veľkými (COS)",
+  "druh": "spravna",
+  "napisane": "ARCTAN(x)",
+  "ocakavane": "\\arctan x",
+  "ulozene": "ARCTAN\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia malými",
+  "druh": "spravna",
+  "napisane": "arctg(x)",
+  "ocakavane": "\\arctan x",
+  "ulozene": "\\operatorname{\\mathrm{arctg}}\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia s prvým veľkým (Cos)",
+  "druh": "spravna",
+  "napisane": "Arctg(x)",
+  "ocakavane": "\\arctan x",
+  "ulozene": "Ar\\operatorname{\\mathrm{ctg}}\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia veľkými (COS)",
+  "druh": "spravna",
+  "napisane": "ARCTG(x)",
+  "ocakavane": "\\arctan x",
+  "ulozene": "ARCTG\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia malými",
+  "druh": "spravna",
+  "napisane": "sqrt(x)",
+  "ocakavane": "\\sqrt{x}",
+  "ulozene": "\\sqrt{\\left(x\\right)}"
+ },
+ {
+  "typ": "funkcia s prvým veľkým (Cos)",
+  "druh": "spravna",
+  "napisane": "Sqrt(x)",
+  "ocakavane": "\\sqrt{x}",
+  "ulozene": "Sqrt\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia veľkými (COS)",
+  "druh": "spravna",
+  "napisane": "SQRT(x)",
+  "ocakavane": "\\sqrt{x}",
+  "ulozene": "SQRT\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia bez zátvoriek",
+  "druh": "spravna",
+  "napisane": "cos x",
+  "ocakavane": "\\cos x",
+  "ulozene": "\\cos x"
+ },
+ {
+  "typ": "funkcia bez zátvoriek",
+  "druh": "spravna",
+  "napisane": "cosx",
+  "ocakavane": "\\cos x",
+  "ulozene": "\\cos x"
+ },
+ {
+  "typ": "funkcia bez zátvoriek",
+  "druh": "spravna",
+  "napisane": "Cos x",
+  "ocakavane": "\\cos x",
+  "ulozene": "Cosx"
+ },
+ {
+  "typ": "funkcia bez zátvoriek",
+  "druh": "spravna",
+  "napisane": "COS x",
+  "ocakavane": "\\cos x",
+  "ulozene": "COSx"
+ },
+ {
+  "typ": "funkcia bez zátvoriek",
+  "druh": "spravna",
+  "napisane": "COSx",
+  "ocakavane": "\\cos x",
+  "ulozene": "COSx"
+ },
+ {
+  "typ": "funkcia bez zátvoriek",
+  "druh": "spravna",
+  "napisane": "tg x",
+  "ocakavane": "\\tan x",
+  "ulozene": "\\operatorname{\\mathrm{tg}}x"
+ },
+ {
+  "typ": "funkcia bez zátvoriek",
+  "druh": "spravna",
+  "napisane": "tgx",
+  "ocakavane": "\\tan x",
+  "ulozene": "\\operatorname{\\mathrm{tg}}x"
+ },
+ {
+  "typ": "funkcia bez zátvoriek",
+  "druh": "spravna",
+  "napisane": "Tg x",
+  "ocakavane": "\\tan x",
+  "ulozene": "Tgx"
+ },
+ {
+  "typ": "funkcia bez zátvoriek",
+  "druh": "spravna",
+  "napisane": "log x",
+  "ocakavane": "\\log x",
+  "ulozene": "\\log_{}x"
+ },
+ {
+  "typ": "funkcia bez zátvoriek",
+  "druh": "spravna",
+  "napisane": "ln x",
+  "ocakavane": "\\ln x",
+  "ulozene": "\\ln x"
+ },
+ {
+  "typ": "funkcia bez zátvoriek",
+  "druh": "spravna",
+  "napisane": "lnx",
+  "ocakavane": "\\ln x",
+  "ulozene": "\\ln x"
+ },
+ {
+  "typ": "funkcia bez zátvoriek",
+  "druh": "spravna",
+  "napisane": "Ln x",
+  "ocakavane": "\\ln x",
+  "ulozene": "Lnx"
+ },
+ {
+  "typ": "funkcia bez zátvoriek",
+  "druh": "spravna",
+  "napisane": "LN x",
+  "ocakavane": "\\ln x",
+  "ulozene": "LNx"
+ },
+ {
+  "typ": "funkcia vo výraze",
+  "druh": "spravna",
+  "napisane": "sinx+cosx",
+  "ocakavane": "\\sin x+\\cos x",
+  "ulozene": "\\sin x+\\cos x"
+ },
+ {
+  "typ": "funkcia vo výraze",
+  "druh": "spravna",
+  "napisane": "Sin(x)+Cos(x)",
+  "ocakavane": "\\sin x+\\cos x",
+  "ulozene": "S\\in\\left(x\\right)+Cos\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia vo výraze",
+  "druh": "spravna",
+  "napisane": "SIN(x)+COS(x)",
+  "ocakavane": "\\sin x+\\cos x",
+  "ulozene": "SIN\\left(x\\right)+COS\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia vo výraze",
+  "druh": "spravna",
+  "napisane": "xcosx",
+  "ocakavane": "x\\cos x",
+  "ulozene": "x\\cos x"
+ },
+ {
+  "typ": "funkcia vo výraze",
+  "druh": "spravna",
+  "napisane": "x*cos(x)",
+  "ocakavane": "x\\cos x",
+  "ulozene": "x\\cdot\\cos\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia vo výraze",
+  "druh": "spravna",
+  "napisane": "xCos(x)",
+  "ocakavane": "x\\cos x",
+  "ulozene": "xCos\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia vo výraze",
+  "druh": "spravna",
+  "napisane": "xCOS(x)",
+  "ocakavane": "x\\cos x",
+  "ulozene": "xCOS\\left(x\\right)"
+ },
+ {
+  "typ": "funkcia vo výraze",
+  "druh": "spravna",
+  "napisane": "sin2x",
+  "ocakavane": "\\sin 2x",
+  "ulozene": "\\sin2x"
+ },
+ {
+  "typ": "funkcia vo výraze",
+  "druh": "spravna",
+  "napisane": "sin(2x)",
+  "ocakavane": "\\sin 2x",
+  "ulozene": "\\sin\\left(2x\\right)"
+ },
+ {
+  "typ": "funkcia vo výraze",
+  "druh": "spravna",
+  "napisane": "Sin(2x)",
+  "ocakavane": "\\sin 2x",
+  "ulozene": "S\\in\\left(2x\\right)"
+ },
+ {
+  "typ": "funkcia vo výraze",
+  "druh": "spravna",
+  "napisane": "SIN(2x)",
+  "ocakavane": "\\sin 2x",
+  "ulozene": "SIN\\left(2x\\right)"
+ },
+ {
+  "typ": "mocnina funkcie",
+  "druh": "spravna",
+  "napisane": "(sin(x))^2",
+  "ocakavane": "\\sin^2 x",
+  "ulozene": "\\left(\\sin\\left(x\\right)\\right)^2"
+ },
+ {
+  "typ": "mocnina funkcie",
+  "druh": "spravna",
+  "napisane": "(Sin(x))^2",
+  "ocakavane": "\\sin^2 x",
+  "ulozene": "\\left(S\\in\\left(x\\right)\\right)^2"
+ },
+ {
+  "typ": "mocnina funkcie",
+  "druh": "spravna",
+  "napisane": "(SIN(x))^2",
+  "ocakavane": "\\sin^2 x",
+  "ulozene": "\\left(SIN\\left(x\\right)\\right)^2"
+ },
+ {
+  "typ": "mocnina funkcie",
+  "druh": "rozhodnut",
+  "napisane": "sin^2(x)",
+  "ocakavane": "\\sin^2 x",
+  "ulozene": "\\sin^{2\\left(x\\right)}"
+ },
+ {
+  "typ": "mocnina funkcie",
+  "druh": "rozhodnut",
+  "napisane": "sin^2x",
+  "ocakavane": "\\sin^2 x",
+  "ulozene": "\\sin^{2x}"
+ },
+ {
+  "typ": "iný názov funkcie",
+  "druh": "rozhodnut",
+  "napisane": "atan(x)",
+  "ocakavane": "\\arctan x",
+  "ulozene": "a\\tan\\left(x\\right)"
+ },
+ {
+  "typ": "iný názov funkcie",
+  "druh": "rozhodnut",
+  "napisane": "sinus(x)",
+  "ocakavane": "\\sin x",
+  "ulozene": "\\sin us\\left(x\\right)"
+ },
+ {
+  "typ": "iný názov funkcie",
+  "druh": "rozhodnut",
+  "napisane": "abs(x-1)",
+  "ocakavane": "|x-1|",
+  "ulozene": "abs\\left(x-1\\right)"
+ },
+ {
+  "typ": "π",
+  "druh": "spravna",
+  "napisane": "pi",
+  "ocakavane": "\\pi",
+  "ulozene": "\\pi"
+ },
+ {
+  "typ": "π",
+  "druh": "spravna",
+  "napisane": "π",
+  "ocakavane": "\\pi",
+  "ulozene": "\\pi"
+ },
+ {
+  "typ": "π",
+  "druh": "spravna",
+  "napisane": "Pi",
+  "ocakavane": "\\pi",
+  "ulozene": "\\Pi"
+ },
+ {
+  "typ": "π",
+  "druh": "spravna",
+  "napisane": "PI",
+  "ocakavane": "\\pi",
+  "ulozene": "PI"
+ },
+ {
+  "typ": "π",
+  "druh": "spravna",
+  "napisane": "pi/2",
+  "ocakavane": "\\frac{\\pi}{2}",
+  "ulozene": "\\frac{\\pi}{2}"
+ },
+ {
+  "typ": "π",
+  "druh": "spravna",
+  "napisane": "Pi/2",
+  "ocakavane": "\\frac{\\pi}{2}",
+  "ulozene": "\\frac{\\Pi}{2}"
+ },
+ {
+  "typ": "π",
+  "druh": "spravna",
+  "napisane": "PI/2",
+  "ocakavane": "\\frac{\\pi}{2}",
+  "ulozene": "\\frac{PI}{2}"
+ },
+ {
+  "typ": "π",
+  "druh": "spravna",
+  "napisane": "2pi",
+  "ocakavane": "2\\pi",
+  "ulozene": "2\\pi"
+ },
+ {
+  "typ": "π",
+  "druh": "spravna",
+  "napisane": "2*pi",
+  "ocakavane": "2\\pi",
+  "ulozene": "2\\cdot\\pi"
+ },
+ {
+  "typ": "π",
+  "druh": "spravna",
+  "napisane": "2Pi",
+  "ocakavane": "2\\pi",
+  "ulozene": "2\\Pi"
+ },
+ {
+  "typ": "π",
+  "druh": "spravna",
+  "napisane": "2PI",
+  "ocakavane": "2\\pi",
+  "ulozene": "2PI"
+ },
+ {
+  "typ": "nekonečno",
+  "druh": "spravna",
+  "napisane": "(-oo,2)",
+  "ocakavane": "(-\\infty, 2)",
+  "ulozene": "\\left(-\\infty,2\\right)"
+ },
+ {
+  "typ": "nekonečno",
+  "druh": "spravna",
+  "napisane": "(-∞,2)",
+  "ocakavane": "(-\\infty, 2)",
+  "ulozene": "\\left(-\\infty,2\\right)"
+ },
+ {
+  "typ": "nekonečno",
+  "druh": "spravna",
+  "napisane": "(-infinity,2)",
+  "ocakavane": "(-\\infty, 2)",
+  "ulozene": "\\left(-\\infty,2\\right)"
+ },
+ {
+  "typ": "nekonečno",
+  "druh": "spravna",
+  "napisane": "(-inf,2)",
+  "ocakavane": "(-\\infty, 2)",
+  "ulozene": "\\left(-inf,2\\right)"
+ },
+ {
+  "typ": "nekonečno",
+  "druh": "spravna",
+  "napisane": "(-Inf,2)",
+  "ocakavane": "(-\\infty, 2)",
+  "ulozene": "\\left(-Inf,2\\right)"
+ },
+ {
+  "typ": "nekonečno",
+  "druh": "spravna",
+  "napisane": "(-nekonecno,2)",
+  "ocakavane": "(-\\infty, 2)",
+  "ulozene": "\\left(-nekonecno,2\\right)"
+ },
+ {
+  "typ": "nekonečno",
+  "druh": "spravna",
+  "napisane": "(2,oo)",
+  "ocakavane": "(2, \\infty)",
+  "ulozene": "\\left(2,\\infty\\right)"
+ },
+ {
+  "typ": "nekonečno",
+  "druh": "spravna",
+  "napisane": "(2,+oo)",
+  "ocakavane": "(2, \\infty)",
+  "ulozene": "\\left(2,+\\infty\\right)"
+ },
+ {
+  "typ": "nekonečno",
+  "druh": "spravna",
+  "napisane": "(2,inf)",
+  "ocakavane": "(2, \\infty)",
+  "ulozene": "\\left(2,inf\\right)"
+ },
+ {
+  "typ": "zjednotenie",
+  "druh": "spravna",
+  "napisane": "(1,2)∪(3,4)",
+  "ocakavane": "(1, 2) \\cup (3, 4)",
+  "ulozene": "\\left(1,2\\right)\\cup\\left(3,4\\right)"
+ },
+ {
+  "typ": "zjednotenie",
+  "druh": "spravna",
+  "napisane": "(1,2)U(3,4)",
+  "ocakavane": "(1, 2) \\cup (3, 4)",
+  "ulozene": "\\left(1,2\\right)U\\left(3,4\\right)"
+ },
+ {
+  "typ": "zjednotenie",
+  "druh": "spravna",
+  "napisane": "(1,2)u(3,4)",
+  "ocakavane": "(1, 2) \\cup (3, 4)",
+  "ulozene": "\\left(1,2\\right)u\\left(3,4\\right)"
+ },
+ {
+  "typ": "zjednotenie",
+  "druh": "spravna",
+  "napisane": "(1,2) U (3,4)",
+  "ocakavane": "(1, 2) \\cup (3, 4)",
+  "ulozene": "\\left(1,2\\right)U\\left(3,4\\right)"
+ },
+ {
+  "typ": "interval",
+  "druh": "spravna",
+  "napisane": "[1,6)",
+  "ocakavane": "[1, 6)",
+  "ulozene": "\\left\\lbrack1,6\\right)"
+ },
+ {
+  "typ": "interval",
+  "druh": "spravna",
+  "napisane": "[1;6)",
+  "ocakavane": "[1, 6)",
+  "ulozene": "\\left\\lbrack1;6\\right)"
+ },
+ {
+  "typ": "interval",
+  "druh": "spravna",
+  "napisane": "<1,6)",
+  "ocakavane": "[1, 6)",
+  "ulozene": "<1,6)"
+ },
+ {
+  "typ": "interval",
+  "druh": "spravna",
+  "napisane": "<1;6)",
+  "ocakavane": "[1, 6)",
+  "ulozene": "<1;6)"
+ },
+ {
+  "typ": "interval",
+  "druh": "spravna",
+  "napisane": "⟨1,6)",
+  "ocakavane": "[1, 6)",
+  "ulozene": "\\langle1,6)"
+ },
+ {
+  "typ": "interval",
+  "druh": "spravna",
+  "napisane": "(1,2)",
+  "ocakavane": "(1, 2)",
+  "ulozene": "\\left(1,2\\right)"
+ },
+ {
+  "typ": "interval",
+  "druh": "spravna",
+  "napisane": "(1;2)",
+  "ocakavane": "(1, 2)",
+  "ulozene": "\\left(1;2\\right)"
+ },
+ {
+  "typ": "množina čísel",
+  "druh": "spravna",
+  "napisane": "x∈ℝ",
+  "ocakavane": "x \\in \\mathbb{R}",
+  "ulozene": "x\\in\\mathbb{R}"
+ },
+ {
+  "typ": "množina čísel",
+  "druh": "spravna",
+  "napisane": "x in RR",
+  "ocakavane": "x \\in \\mathbb{R}",
+  "ulozene": "x\\in\\mathbb{R}"
+ },
+ {
+  "typ": "množina čísel",
+  "druh": "spravna",
+  "napisane": "x in R",
+  "ocakavane": "x \\in \\mathbb{R}",
+  "ulozene": "x\\in R"
+ },
+ {
+  "typ": "množina čísel",
+  "druh": "spravna",
+  "napisane": "x∈R",
+  "ocakavane": "x \\in \\mathbb{R}",
+  "ulozene": "x\\in R"
+ },
+ {
+  "typ": "prázdna množina",
+  "druh": "spravna",
+  "napisane": "∅",
+  "ocakavane": "\\emptyset",
+  "ulozene": "∅"
+ },
+ {
+  "typ": "prázdna množina",
+  "druh": "spravna",
+  "napisane": "{}",
+  "ocakavane": "\\emptyset",
+  "ulozene": "\\left\\lbrace\\right\\rbrace"
+ },
+ {
+  "typ": "nerovnosť",
+  "druh": "spravna",
+  "napisane": "x!=3",
+  "ocakavane": "x \\neq 3",
+  "ulozene": "x\\ne3"
+ },
+ {
+  "typ": "nerovnosť",
+  "druh": "spravna",
+  "napisane": "x≠3",
+  "ocakavane": "x \\neq 3",
+  "ulozene": "x\\ne3"
+ },
+ {
+  "typ": "nerovnosť",
+  "druh": "spravna",
+  "napisane": "x<>3",
+  "ocakavane": "x \\neq 3",
+  "ulozene": "x<>3"
+ },
+ {
+  "typ": "nerovnosť",
+  "druh": "spravna",
+  "napisane": "x<=3",
+  "ocakavane": "x \\leq 3",
+  "ulozene": "x\\le3"
+ },
+ {
+  "typ": "nerovnosť",
+  "druh": "spravna",
+  "napisane": "x≤3",
+  "ocakavane": "x \\leq 3",
+  "ulozene": "x\\le3"
+ },
+ {
+  "typ": "nerovnosť",
+  "druh": "spravna",
+  "napisane": "x=<3",
+  "ocakavane": "x \\leq 3",
+  "ulozene": "x=<3"
+ },
+ {
+  "typ": "veľké písmeno premennej",
+  "druh": "rozhodnut",
+  "napisane": "X^2+1",
+  "ocakavane": "x^2+1",
+  "ulozene": "X^2+1"
+ },
+ {
+  "typ": "veľké písmeno premennej",
+  "druh": "rozhodnut",
+  "napisane": "E^x",
+  "ocakavane": "e^x",
+  "ulozene": "E^{x}"
+ },
+ {
+  "typ": "mocnina",
+  "druh": "spravna",
+  "napisane": "x^2",
+  "ocakavane": "x^2",
+  "ulozene": "x^2"
+ },
+ {
+  "typ": "mocnina",
+  "druh": "spravna",
+  "napisane": "x²",
+  "ocakavane": "x^2",
+  "ulozene": "x^{2}"
+ },
+ {
+  "typ": "mocnina",
+  "druh": "spravna",
+  "napisane": "x^(2)",
+  "ocakavane": "x^2",
+  "ulozene": "x^{\\left(2\\right)}"
+ },
+ {
+  "typ": "mocnina",
+  "druh": "spravna",
+  "napisane": "x*x",
+  "ocakavane": "x^2",
+  "ulozene": "x\\cdot x"
+ },
+ {
+  "typ": "mocnina",
+  "druh": "rozhodnut",
+  "napisane": "x2",
+  "ocakavane": "x^2",
+  "ulozene": "x2"
+ },
+ {
+  "typ": "mocnina",
+  "druh": "rozhodnut",
+  "napisane": "x**2",
+  "ocakavane": "x^2",
+  "ulozene": "x\\star2"
+ },
+ {
+  "typ": "mocnina s viacerými číslicami",
+  "druh": "spravna",
+  "napisane": "x^(10)",
+  "ocakavane": "x^{10}",
+  "ulozene": "x^{\\left(10\\right)}"
+ },
+ {
+  "typ": "mocnina s viacerými číslicami",
+  "druh": "rozhodnut",
+  "napisane": "x^10",
+  "ocakavane": "x^{10}",
+  "ulozene": "x^10"
+ },
+ {
+  "typ": "mocnina s viacerými číslicami",
+  "druh": "rozhodnut",
+  "napisane": "e^2x",
+  "ocakavane": "e^{2x}",
+  "ulozene": "e^2x"
+ },
+ {
+  "typ": "mocnina",
+  "druh": "spravna",
+  "napisane": "x^-1",
+  "ocakavane": "x^{-1}",
+  "ulozene": "x^{-1}"
+ },
+ {
+  "typ": "mocnina",
+  "druh": "spravna",
+  "napisane": "x^(-1)",
+  "ocakavane": "x^{-1}",
+  "ulozene": "x^{\\left(-1\\right)}"
+ },
+ {
+  "typ": "mocnina",
+  "druh": "spravna",
+  "napisane": "1/x",
+  "ocakavane": "x^{-1}",
+  "ulozene": "\\frac{1}{x}"
+ },
+ {
+  "typ": "násobenie",
+  "druh": "spravna",
+  "napisane": "2x",
+  "ocakavane": "2x",
+  "ulozene": "2x"
+ },
+ {
+  "typ": "násobenie",
+  "druh": "spravna",
+  "napisane": "2*x",
+  "ocakavane": "2x",
+  "ulozene": "2\\cdot x"
+ },
+ {
+  "typ": "násobenie",
+  "druh": "spravna",
+  "napisane": "2·x",
+  "ocakavane": "2x",
+  "ulozene": "2\\cdot x"
+ },
+ {
+  "typ": "násobenie",
+  "druh": "spravna",
+  "napisane": "2×x",
+  "ocakavane": "2x",
+  "ulozene": "2\\times x"
+ },
+ {
+  "typ": "násobenie",
+  "druh": "spravna",
+  "napisane": "2 x",
+  "ocakavane": "2x",
+  "ulozene": "2x"
+ },
+ {
+  "typ": "zlomok",
+  "druh": "spravna",
+  "napisane": "1/2",
+  "ocakavane": "\\frac{1}{2}",
+  "ulozene": "\\frac12"
+ },
+ {
+  "typ": "zlomok",
+  "druh": "spravna",
+  "napisane": "½",
+  "ocakavane": "\\frac{1}{2}",
+  "ulozene": "½"
+ },
+ {
+  "typ": "zlomok",
+  "druh": "spravna",
+  "napisane": "(1)/(2)",
+  "ocakavane": "\\frac{1}{2}",
+  "ulozene": "\\frac{\\left(1\\right)}{\\left(2\\right)}"
+ },
+ {
+  "typ": "zlomok",
+  "druh": "spravna",
+  "napisane": "1:2",
+  "ocakavane": "\\frac{1}{2}",
+  "ulozene": "1:2"
+ },
+ {
+  "typ": "zlomok",
+  "druh": "spravna",
+  "napisane": "1÷2",
+  "ocakavane": "\\frac{1}{2}",
+  "ulozene": "1\\div2"
+ },
+ {
+  "typ": "zlomok",
+  "druh": "spravna",
+  "napisane": "(1/2)x",
+  "ocakavane": "\\frac{1}{2}x",
+  "ulozene": "\\left(\\frac12\\right)x"
+ },
+ {
+  "typ": "zlomok",
+  "druh": "spravna",
+  "napisane": "x/2",
+  "ocakavane": "\\frac{1}{2}x",
+  "ulozene": "\\frac{x}{2}"
+ },
+ {
+  "typ": "odmocnina",
+  "druh": "spravna",
+  "napisane": "√x",
+  "ocakavane": "\\sqrt{x}",
+  "ulozene": "\\sqrt{x}"
+ },
+ {
+  "typ": "odmocnina",
+  "druh": "spravna",
+  "napisane": "x^(1/2)",
+  "ocakavane": "\\sqrt{x}",
+  "ulozene": "x^{\\left(\\frac12\\right)}"
+ },
+ {
+  "typ": "mínus",
+  "druh": "spravna",
+  "napisane": "-5",
+  "ocakavane": "-5",
+  "ulozene": "-5"
+ },
+ {
+  "typ": "mínus",
+  "druh": "spravna",
+  "napisane": "−5",
+  "ocakavane": "-5",
+  "ulozene": "-5"
+ },
+ {
+  "typ": "mínus",
+  "druh": "spravna",
+  "napisane": "–5",
+  "ocakavane": "-5",
+  "ulozene": "–5"
+ },
+ {
+  "typ": "mínus",
+  "druh": "spravna",
+  "napisane": "- 5",
+  "ocakavane": "-5",
+  "ulozene": "-5"
+ },
+ {
+  "typ": "bodka alebo medzera navyše",
+  "druh": "spravna",
+  "napisane": "5.",
+  "ocakavane": "5",
+  "ulozene": "5."
+ },
+ {
+  "typ": "bodka alebo medzera navyše",
+  "druh": "spravna",
+  "napisane": " 5 ",
+  "ocakavane": "5",
+  "ulozene": "5"
+ },
+ {
+  "typ": "bodka alebo medzera navyše",
+  "druh": "spravna",
+  "napisane": "+5",
+  "ocakavane": "5",
+  "ulozene": "+5"
+ },
+ {
+  "typ": "bodka alebo medzera navyše",
+  "druh": "spravna",
+  "napisane": "(5)",
+  "ocakavane": "5",
+  "ulozene": "\\left(5\\right)"
+ },
+ {
+  "typ": "tisíce s medzerou",
+  "druh": "spravna",
+  "napisane": "1 000",
+  "ocakavane": "1000",
+  "ulozene": "1000"
+ },
+ {
+  "typ": "výsledok aj s premennou",
+  "druh": "rozhodnut",
+  "napisane": "x=5",
+  "ocakavane": "5",
+  "ulozene": "x=5"
+ },
+ {
+  "typ": "výsledok aj s premennou",
+  "druh": "rozhodnut",
+  "napisane": "=5",
+  "ocakavane": "5",
+  "ulozene": "=5"
+ },
+ {
+  "typ": "kontrola: iná funkcia",
+  "druh": "nespravna",
+  "napisane": "Cos(x)",
+  "ocakavane": "\\sin x",
+  "ulozene": "Cos\\left(x\\right)"
+ },
+ {
+  "typ": "kontrola: iná funkcia",
+  "druh": "nespravna",
+  "napisane": "COS(x)",
+  "ocakavane": "\\sin x",
+  "ulozene": "COS\\left(x\\right)"
+ },
+ {
+  "typ": "kontrola: iná funkcia",
+  "druh": "nespravna",
+  "napisane": "cos(x)",
+  "ocakavane": "\\sin x",
+  "ulozene": "\\cos\\left(x\\right)"
+ },
+ {
+  "typ": "kontrola: iná funkcia",
+  "druh": "nespravna",
+  "napisane": "tg(x)",
+  "ocakavane": "\\sin x",
+  "ulozene": "\\operatorname{\\mathrm{tg}}\\left(x\\right)"
+ },
+ {
+  "typ": "kontrola: iná funkcia",
+  "druh": "nespravna",
+  "napisane": "S(x)",
+  "ocakavane": "\\sin x",
+  "ulozene": "S\\left(x\\right)"
+ },
+ {
+  "typ": "kontrola: iná funkcia",
+  "druh": "nespravna",
+  "napisane": "tg(x)",
+  "ocakavane": "\\cot x",
+  "ulozene": "\\operatorname{\\mathrm{tg}}\\left(x\\right)"
+ },
+ {
+  "typ": "kontrola: iná funkcia",
+  "druh": "nespravna",
+  "napisane": "Tg(x)",
+  "ocakavane": "\\cot x",
+  "ulozene": "Tg\\left(x\\right)"
+ },
+ {
+  "typ": "kontrola: iná funkcia",
+  "druh": "nespravna",
+  "napisane": "TG(x)",
+  "ocakavane": "\\cot x",
+  "ulozene": "TG\\left(x\\right)"
+ },
+ {
+  "typ": "kontrola: iná funkcia",
+  "druh": "nespravna",
+  "napisane": "log(x)",
+  "ocakavane": "\\ln x",
+  "ulozene": "\\log_{\\left(x\\right)}"
+ },
+ {
+  "typ": "kontrola: iná funkcia",
+  "druh": "nespravna",
+  "napisane": "Log(x)",
+  "ocakavane": "\\ln x",
+  "ulozene": "Log\\left(x\\right)"
+ },
+ {
+  "typ": "kontrola: iná funkcia",
+  "druh": "nespravna",
+  "napisane": "L(x)",
+  "ocakavane": "\\ln x",
+  "ulozene": "L\\left(x\\right)"
+ },
+ {
+  "typ": "kontrola: iný argument",
+  "druh": "nespravna",
+  "napisane": "Cos(2x)",
+  "ocakavane": "\\cos x",
+  "ulozene": "Cos\\left(2x\\right)"
+ },
+ {
+  "typ": "kontrola: iný argument",
+  "druh": "nespravna",
+  "napisane": "COS(x+1)",
+  "ocakavane": "\\cos x",
+  "ulozene": "COS\\left(x+1\\right)"
+ },
+ {
+  "typ": "kontrola: iný argument",
+  "druh": "nespravna",
+  "napisane": "COS(y)",
+  "ocakavane": "\\cos x",
+  "ulozene": "COS\\left(y\\right)"
+ },
+ {
+  "typ": "kontrola: iné číslo",
+  "druh": "nespravna",
+  "napisane": "(1,2)U(3,5)",
+  "ocakavane": "(1, 2) \\cup (3, 4)",
+  "ulozene": "\\left(1,2\\right)U\\left(3,5\\right)"
+ },
+ {
+  "typ": "kontrola: iné číslo",
+  "druh": "nespravna",
+  "napisane": "(1,2)∪(3,5)",
+  "ocakavane": "(1, 2) \\cup (3, 4)",
+  "ulozene": "\\left(1,2\\right)\\cup\\left(3,5\\right)"
+ },
+ {
+  "typ": "kontrola: iné číslo",
+  "druh": "nespravna",
+  "napisane": "(-inf,3)",
+  "ocakavane": "(-\\infty, 2)",
+  "ulozene": "\\left(-inf,3\\right)"
+ },
+ {
+  "typ": "kontrola: iné číslo",
+  "druh": "nespravna",
+  "napisane": "(-oo,3)",
+  "ocakavane": "(-\\infty, 2)",
+  "ulozene": "\\left(-\\infty,3\\right)"
+ },
+ {
+  "typ": "kontrola: iné číslo",
+  "druh": "nespravna",
+  "napisane": "(oo,2)",
+  "ocakavane": "(-\\infty, 2)",
+  "ulozene": "\\left(\\infty,2\\right)"
+ },
+ {
+  "typ": "kontrola: iné číslo",
+  "druh": "nespravna",
+  "napisane": "<1,7)",
+  "ocakavane": "[1, 6)",
+  "ulozene": "<1,7)"
+ },
+ {
+  "typ": "kontrola: iné číslo",
+  "druh": "nespravna",
+  "napisane": "(1,6)",
+  "ocakavane": "[1, 6)",
+  "ulozene": "\\left(1,6\\right)"
+ },
+ {
+  "typ": "kontrola: iné číslo",
+  "druh": "nespravna",
+  "napisane": "<1,6>",
+  "ocakavane": "[1, 6)",
+  "ulozene": "<1,6>"
+ },
+ {
+  "typ": "kontrola: iné číslo",
+  "druh": "nespravna",
+  "napisane": "3Pi",
+  "ocakavane": "2\\pi",
+  "ulozene": "3\\Pi"
+ },
+ {
+  "typ": "kontrola: iné číslo",
+  "druh": "nespravna",
+  "napisane": "Pi",
+  "ocakavane": "2\\pi",
+  "ulozene": "\\Pi"
+ },
+ {
+  "typ": "kontrola: iné číslo",
+  "druh": "nespravna",
+  "napisane": "2p",
+  "ocakavane": "2\\pi",
+  "ulozene": "2p"
+ },
+ {
+  "typ": "kontrola: iné číslo",
+  "druh": "nespravna",
+  "napisane": "n+2",
+  "ocakavane": "n+1",
+  "ulozene": "n+2"
+ },
+ {
+  "typ": "kontrola: iné číslo",
+  "druh": "nespravna",
+  "napisane": "n",
+  "ocakavane": "n+1",
+  "ulozene": "n"
+ }
+]

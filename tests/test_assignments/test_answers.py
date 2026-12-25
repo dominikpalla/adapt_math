@@ -1,7 +1,7 @@
 """Spustí jednotkové testy odpovědí v Node.js: python -m tests.test_assignments
 
-Vyhodnocování běží v prohlížeči, proto jsou samotné testy v jednotkove.test.mjs.
-Známé chyby aplikace jsou tam označené a výsledek nepokazí. Jakmile se některá
+Vyhodnocování běží v prohlížeči, proto jsou samotné testy v jednotkove.test.mjs
+a pisanie.test.mjs. Známé chyby aplikace jsou tam označené a výsledek nepokazí. Jakmile se některá
 opraví, test selže a připomene, že se má označení odstranit.
 """
 
@@ -21,7 +21,7 @@ class AnswersTest(unittest.TestCase):
             self.skipTest("chybí Node.js")
         if not (HERE / "node_modules").is_dir():
             self.skipTest("chybí knihovny, spusťte: npm install --prefix tests/test_assignments")
-        r = subprocess.run(["node", "--test", "--test-reporter=tap", "jednotkove.test.mjs"],
+        r = subprocess.run(["node", "--test", "--test-reporter=tap", "jednotkove.test.mjs", "pisanie.test.mjs"],
                            cwd=HERE, capture_output=True, text=True, encoding="utf-8", timeout=120)
         rows = RESULT.findall(r.stdout)
         self.assertTrue(rows, r.stdout + r.stderr)
@@ -31,7 +31,7 @@ class AnswersTest(unittest.TestCase):
         for name in known:
             print("  -", name.replace("\\\\", "\\"))  # TAP zdvojuje zpětná lomítka
         self.assertEqual(r.returncode, 0, r.stdout)
-        self.assertEqual(fixed, [], "Opravené chyby, odstraňte označení v jednotkove.test.mjs")
+        self.assertEqual(fixed, [], "Opravené chyby, odstraňte označení v jednotkove.test.mjs nebo pisanie_zname.json")
 
 
 if __name__ == "__main__":

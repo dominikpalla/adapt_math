@@ -2,7 +2,7 @@
 // chyba(...) je známy problém aplikácie: test neprejde, ale celkový výsledok nepokazí.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluateResult } from './nacitaj.mjs';
+import { evaluateResult, stranka } from './nacitaj.mjs';
 
 const ml = expected => ({ type: 'mathlive', expected, tolerance: 0 });
 const over = (nazov, r, zapis, ma, moznosti = {}) => test(`${nazov}: ${zapis || '(prázdne)'}`, moznosti, async () =>
@@ -49,4 +49,25 @@ describe('nesprávne odpovede sa nesmú uznať', () => {
 describe('zaokrúhlenie (dnešné správanie)', () => {
     over('1/3 na dve miesta', ml('\\frac{1}{3}'), '0.33', false);
     over('1/3 na dve miesta s čiarkou', ml('\\frac{1}{3}'), '0,33', false);
+});
+
+// Dva zápisy, ktoré aplikácia nevie prečítať, skončia rovnakou chybou a považuje ich za zhodné.
+describe('nečitateľný zápis', () => {
+    chyba('interval ⟨1,6) s iným číslom', ml('\\langle 1, 6)'), '\\langle 1, 7)', false);
+});
+
+// Keď sa písmeno a prvýkrát objaví v odpovedi a(b+c), Compute Engine si zapamätá, že je to funkcia.
+// Ďalšie odpovede s písmenom a potom skončia chybou a uzná sa čokoľvek, kým sa stránka znova nenačíta.
+describe('predošlá odpoveď nesmie ovplyvniť ďalšiu', () => {
+    over('bez predošlej odpovede', ml('a+2'), 'a+1', false);
+    over('bez predošlej odpovede', ml('\\frac{n + 2}{n - 2}'), '\\frac{n+5}{n-7}', false);
+    for (const [predtym, zapis, r] of [
+        ['a\\left(b+c\\right)', 'a+1', ml('a+2')],
+        ['Tan\\left(x\\right)', '\\frac{n+5}{n-7}', ml('\\frac{n + 2}{n - 2}')],
+        ['\\left(1,2\\right)U\\left(3,4\\right)', 'U+1', ml('U+2')],
+    ]) test(`po ${predtym}: ${zapis}`, { todo: 'známa chyba aplikácie' }, async () => {
+        const s = stranka();
+        await s.evaluateResult(ml('7'), predtym);
+        assert.equal((await s.evaluateResult(r, zapis)).ok, false);
+    });
 });

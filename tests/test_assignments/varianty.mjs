@@ -3,6 +3,12 @@
 //       'rozhodnut'   = matematicky rovnaké, ale uznanie je na vás,
 //       'nespravna'   = nesmie sa uznať.
 
+import fs from 'node:fs';
+// Ako pole uloží napísaný názov funkcie, napr. Sin(x) -> S\\in\\left(x\\right).
+const PISANIE = JSON.parse(fs.readFileSync(new URL('pisanie.json', import.meta.url)));
+const ulozene = n => PISANIE.find(x => x.napisane === n + '(x)').ulozene.replace('\\left(x\\right)', '');
+const prepis = (e, ako) => e.replace(/\\(sin|cos|tan|cot|ln|log|exp|arcsin|arccos|arctan)(?![a-zA-Z])/g, (m, f) => ulozene(ako(f)) + ' ');
+
 // Rozdelí výraz na najvyššej úrovni zátvoriek.
 export function split(s, isSep) {
     const out = []; let depth = 0, cur = '';
@@ -46,6 +52,16 @@ export function mathlive(e0) {
     // MathLive skracuje jednociferné zlomky takto sám.
     add('spravna', 'zlomok v tvare \\frac12 (tak ho ukladá MathLive)', e.replace(/\\frac\{(\d)\}\{(\d)\}/g, '\\frac$1$2'));
     if (/\\pi(?![a-zA-Z])/.test(e)) add('spravna', 'Pi namiesto pi', e.replace(/\\pi(?![a-zA-Z])/g, '\\Pi'));
+    if (/\\pi(?![a-zA-Z])/.test(e)) add('spravna', 'PI namiesto pi', e.replace(/\\pi(?![a-zA-Z])/g, 'PI '));
+    if (/\\(sin|cos|tan|cot|ln|log|exp|arcsin|arccos|arctan)(?![a-zA-Z])/.test(e)) {
+        add('spravna', 'funkcia s prvým veľkým písmenom (Cos)', prepis(e, f => f[0].toUpperCase() + f.slice(1)));
+        add('spravna', 'funkcia veľkými písmenami (COS)', prepis(e, f => f.toUpperCase()));
+    }
+    if (/\\(tan|cot)(?![a-zA-Z])/.test(e)) add('spravna', 'tg a cotg namiesto tan a cot', prepis(e, f => ({ tan: 'tg', cot: 'cotg' })[f] || f));
+    if (/\\infty/.test(e)) add('spravna', 'inf namiesto ∞', e.replace(/\\infty(?![a-zA-Z])/g, 'inf'));
+    if (/\\cup(?![a-zA-Z])/.test(e)) add('spravna', 'U namiesto ∪', e.replace(/\\cup(?![a-zA-Z])/g, 'U'));
+    if (/\\in\s*\\mathbb\{R\}/.test(e)) add('spravna', 'R namiesto ℝ', e.replace(/\\mathbb\{R\}/g, 'R'));
+    if (/\^\{\d\d+\}/.test(e)) add('rozhodnut', 'x^10 bez zátvorky (pole ukáže x¹0)', e.replace(/\^\{(\d\d+)\}/g, '^$1'));
     if (/\+\s*c$/.test(e)) add('spravna', 'veľké C v integračnej konštante', e.replace(/c$/, 'C'));
 
     const zl = e.match(/^(-?)\\frac\{(\d+)\}\{(\d+)\}$/);
@@ -78,6 +94,7 @@ export function mathlive(e0) {
     const casti = /\\bigcup|=|\\in(?![a-zA-Z])|\\cap|\\setminus/.test(e) ? [] : split(e, cupSep);
     if (casti.length && casti.every(jeInterval)) {
         if (/\[|\]/.test(e)) add('spravna', 'český zápis ⟨ ⟩ namiesto [ ]', e.replace(/\[/g, '\\langle ').replace(/\]/g, '\\rangle '));
+        if (/^\[|\]$|\\langle|\\rangle/.test(e)) add('spravna', 'zápis < > namiesto [ ]', e.replace(/\[|\\langle\s*/g, '<').replace(/\]|\s*\\rangle/g, '>'));
         if (/\\langle|\\rangle/.test(e)) add('spravna', 'zápis [ ] namiesto ⟨ ⟩', e.replace(/\\langle\s*/g, '[').replace(/\s*\\rangle/g, ']'));
         if (!/\{,\}|\d,\d/.test(e)) add('spravna', 'bodkočiarka v intervale', e.replace(/,/g, ';'));
         const prvy = casti[0];
