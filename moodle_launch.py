@@ -73,6 +73,31 @@ def sign(secret, params):
     return hmac.new(secret.encode("utf-8"), message.encode("utf-8"), hashlib.sha256).hexdigest()
 
 
+def site_secrets():
+    """{moodle: klíč}. Každý Moodle má vlastní klíč a podle něj se pozná.
+
+    ADAPTMATH_LAUNCH_SECRET je "default", ADAPTMATH_LAUNCH_SECRET_KURZY je "kurzy".
+    """
+    prefix = "ADAPTMATH_LAUNCH_SECRET"
+    out = {"default": os.environ.get(prefix, "")}
+    for name, value in os.environ.items():
+        if name.startswith(prefix + "_"):
+            out[name[len(prefix) + 1:].lower()] = value
+    return {site: secret for site, secret in out.items() if secret}
+
+
+def find_site(params, sign_fn, required):
+    """(moodle, klíč), kterému odpovídá podpis. Když žádnému, ("", první klíč)."""
+    secrets = site_secrets()
+    found = None
+    if all(params.get(f) is not None for f in required + ("sig",)):
+        for site, secret in secrets.items():
+            ok = hmac.compare_digest(sign_fn(secret, params).encode("utf-8"), params["sig"].encode("utf-8"))
+            if ok and found is None:
+                found = (site, secret)
+    return found or ("", next(iter(secrets.values()), ""))
+
+
 def check_link(params, secret, now=None):
     """Kroky 1 až 4 specifikace. Vrátí ověřené hodnoty, jinak vyhodí LaunchError."""
     if not secret:
@@ -117,11 +142,19 @@ def current_student():
     return pid
 
 
+def current_course():
+    """(moodle, course_id) z platné session studenta, jinak (None, None)."""
+    if not current_student():
+        return None, None
+    return session.get("site", "default"), session.get("course_id")
+
+
 @bp.route("/launch")
 def launch():
     now = time.time()
     try:
-        data = check_link(request.args, os.environ.get("ADAPTMATH_LAUNCH_SECRET", ""), now)
+        site, secret = find_site(request.args, sign, FIELDS)
+        data = check_link(request.args, secret, now)
         _use_nonce(data["nonce"], now)
     except LaunchError as e:
         log.warning("launch rejected: %s (pid %s…, ip %s)", e,
@@ -129,10 +162,12 @@ def launch():
         return "Přístup odepřen.", 403
     session.clear()
     session["student_pid"] = data["pid"]
+    session["site"] = site
     session["course_id"] = data["course_id"]
     session["role"] = data["role"]
     session["launch_at"] = now
-    log.info("launch ok: pid %s…, course %s, role %s", data["pid"][:8], data["course_id"], data["role"])
+    log.info("launch ok: pid %s…, moodle %s, course %s, role %s",
+             data["pid"][:8], site, data["course_id"], data["role"])
     return redirect(url_for("launch.student_home"), code=302)
 
 

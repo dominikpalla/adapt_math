@@ -46,6 +46,17 @@ def _check_id(learner_id):
         abort(403, "Otevřete aplikaci z kurzu v Moodlu.")
 
 
+def _is_moodle(learner_id):
+    """Student z Moodlu (pseudonym), ne demo."""
+    return bool(moodle_launch.PID_RE.match(learner_id))
+
+
+def _demo_only(learner_id):
+    """Ovládání dema by studentovi z Moodlu dovolilo smazat nebo obejít výsledky."""
+    if _is_moodle(learner_id):
+        abort(403, "Tato funkce je jen v demu.")
+
+
 def _params(profile):
     return core.Params(rule=profile.rule or "multiplicative")
 
@@ -171,11 +182,13 @@ def _state(session, profile, pool, tasks_by_id, last=None):
 def _get_or_create(session, learner_id):
     profile = session.get(LearnerProfile, learner_id)
     if profile is None:
+        # Startovní profil a pravidlo si z URL volí jen demo, student z Moodlu začíná od nuly.
+        args = {} if _is_moodle(learner_id) else request.args
         profile = _new_profile(
             learner_id,
-            request.args.get("preset", "novacek"),
-            request.args.get("target"),
-            request.args.get("rule", "multiplicative"),
+            args.get("preset", "novacek"),
+            args.get("target"),
+            args.get("rule", "multiplicative"),
         )
         session.add(profile)
         session.flush()
@@ -188,6 +201,7 @@ def _record_answer(session, profile, pool, tasks_by_id, correct, confidence, hin
     if info is None:
         abort(409, "Aktuální úloha už v bance není, načti stav znovu.")
     params = _params(profile)
+    site, course_id = moodle_launch.current_course() if _is_moodle(profile.learner_id) else (None, None)
     new_mastery, changes = core.update(profile.mastery, info.vector, correct, confidence, hint, params, info.b, info.a)
     session.add(LearnerInteraction(
         learner_id=profile.learner_id,
@@ -203,6 +217,8 @@ def _record_answer(session, profile, pool, tasks_by_id, correct, confidence, hin
         vector=info.vector,
         changes={k: [round(a, 4), round(b, 4)] for k, (a, b) in changes.items()},
         selection=profile.current_selection,
+        site=site,
+        course_id=course_id,
     ))
     profile.mastery = new_mastery
     flag_modified(profile, "mastery")
@@ -264,6 +280,7 @@ def render_learner(learner_id):
         return render_template(
             "learn.html",
             state=_state(session, profile, pool, tasks_by_id),
+            moodle=_is_moodle(learner_id),
             presets=core.PRESETS,
             groups=GROUP_LABELS,
             categories=TASK_CATEGORIES,
@@ -326,6 +343,7 @@ def api_answer(learner_id):
 @bp.route("/api/learn/<learner_id>/reset", methods=["POST"])
 def api_reset(learner_id):
     _check_id(learner_id)
+    _demo_only(learner_id)
     data = request.get_json(silent=True) or {}
     session = SessionLocal()
     try:
@@ -354,7 +372,7 @@ def api_target(learner_id):
         if profile is None:
             abort(404, "Student neexistuje.")
         profile.target = _valid_target(data.get("target"))
-        if data.get("rule") in ("multiplicative", "additive"):
+        if data.get("rule") in ("multiplicative", "additive") and not _is_moodle(learner_id):
             profile.rule = data["rule"]
         pool, tasks_by_id = _load_pool(session)
         _select(session, profile, pool)
@@ -373,6 +391,7 @@ def api_autopilot(learner_id):
     výsledek je opakovatelný a server nemusí nic navíc ukládat.
     """
     _check_id(learner_id)
+    _demo_only(learner_id)
     data = request.get_json(silent=True) or {}
     persona = data.get("persona") if data.get("persona") in PERSONAS else "prumerny"
     steps = max(1, min(20, int(data.get("steps", 1))))

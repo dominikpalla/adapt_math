@@ -39,6 +39,8 @@ code { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; backgroun
 .topbar .ctl { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); }
 .topbar select { font: inherit; padding: 5px 6px; border: 1px solid var(--axis); border-radius: 6px; background: var(--surface); max-width: 260px; }
 .topbar .spacer { flex: 1; }
+/* Ovládání dema; studentovi z Moodlu ho API stejně odmítne. */
+.moodle .demo-only { display: none !important; }
 .btn { font: inherit; border: 1px solid var(--axis); background: var(--surface); padding: 6px 12px; border-radius: 7px; cursor: pointer; color: var(--ink); }
 .btn:hover { background: var(--surface-2); }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
@@ -132,7 +134,7 @@ table.tbl td.n { text-align: right; font-variant-numeric: tabular-nums; }
 .no-ico { color: var(--critical); font-weight: 700; }
 </style>
 </head>
-<body>
+<body{% if moodle %} class="moodle"{% endif %}>
 <div class="wrap">
 
 <div class="topbar">
@@ -151,20 +153,20 @@ table.tbl td.n { text-align: right; font-variant-numeric: tabular-nums; }
             </optgroup>
         </select>
     </label>
-    <label class="ctl">Pravidlo
+    <label class="ctl demo-only">Pravidlo
         <select id="rule-select">
             <option value="multiplicative">multiplikativní</option>
             <option value="additive">aditivní (původní)</option>
         </select>
     </label>
     <div class="spacer"></div>
-    <label class="ctl">Start
+    <label class="ctl demo-only">Start
         <select id="preset-select">
             {% for key, label in presets.items() %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
         </select>
     </label>
-    <button class="btn" id="reset-btn" title="Smaže historii a začne znovu s vybraným startovním profilem">Začít znovu</button>
-    <a class="ctl" href="{{ url_for('learn.learn_start') }}">Jiný student</a>
+    <button class="btn demo-only" id="reset-btn" title="Smaže historii a začne znovu s vybraným startovním profilem">Začít znovu</button>
+    <a class="ctl demo-only" href="{{ url_for('learn.learn_start') }}">Jiný student</a>
 </div>
 
 <div class="stats" id="stats"></div>
@@ -197,7 +199,7 @@ table.tbl td.n { text-align: right; font-variant-numeric: tabular-nums; }
                 <div class="vec" id="task-vector" style="margin-top:8px"></div>
             </details>
         </div>
-        <div class="card">
+        <div class="card demo-only">
             <h2>Simulovaný student <small>autopilot pro předvedení</small></h2>
             <div class="autopilot">
                 <select id="persona-select">

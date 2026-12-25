@@ -129,8 +129,13 @@ class LearnerInteraction(Base):
     vector = Column(JSON, nullable=False)        # normalizované váhy úlohy v okamžiku odpovědi
     changes = Column(JSON, nullable=False)       # {váha: [P_před, P_po]}
     selection = Column(JSON, nullable=True)      # proč engine úlohu vybral
+    # Moodle a kurz, ze kterého student přišel; demo a starší odpovědi mají NULL.
+    # Čísla kurzů jsou jedinečná jen v rámci jednoho Moodlu.
+    site = Column(String(32), nullable=True)
+    course_id = Column(String(18), nullable=True)
 
-    __table_args__ = (Index("ix_learner_interactions_learner_ts", "learner_id", "ts"),)
+    __table_args__ = (Index("ix_learner_interactions_learner_ts", "learner_id", "ts"),
+                      Index("ix_learner_interactions_course", "site", "course_id"))
 
 
 class LaunchNonce(Base):

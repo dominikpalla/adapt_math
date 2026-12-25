@@ -10,6 +10,7 @@ Minimální Flask aplikace pro kontrolu importovaných úloh:
   GET  /learn, /learn/<id>      → demo adaptivního učení (learn.py, engine/)
   GET  /launch                  → přihlášení studenta podepsaným odkazem z Moodlu (moodle_launch.py)
   GET  /moodle                  → stránka studenta z Moodlu (jen s platnou session)
+  GET  /results                 → výsledky kurzu pro Moodle, podepsaný požadavek (moodle_results.py)
 """
 
 import os
@@ -90,8 +91,10 @@ SessionLocal = init_db(DB_URL)
 
 import learn  # noqa: E402  (potřebuje SessionLocal)
 import moodle_launch  # noqa: E402
+import moodle_results  # noqa: E402
 learn.init(app, SessionLocal)
 moodle_launch.init(app, SessionLocal)
+moodle_results.init(app, SessionLocal)
 
 
 @app.after_request
