@@ -190,7 +190,9 @@ adapt_math/
   database.py              # init_db (SQLAlchemy engine + session)
   model.py                 # ORM: MathTask, LearnerProfile, LearnerInteraction
   engine/                  # vahy, maska, BKT/IRT, simulace
-  tests/                   # testy enginu (unittest)
+  tests/                   # testy, spusteni: python -m tests
+    test_engine/           # engine, prihlaseni a vysledky pro Moodle
+    test_assignments/      # vyhodnoceni odpovedi na ulohy (Node.js)
   reports/                 # vystupy simulaci a pruchodu agentu
   seed_db.py               # drop & recreate + napln. uloh
   docker-compose.yml       # PostgreSQL kontejner
@@ -791,7 +793,8 @@ Verze 2.1 (4.~11.~2026, večer) nahrazuje pracovní graf prerekvizit s~jedním p
   \texttt{scripts/deploy\_engine.sh} & nasazení na produkci se zálohou \\
   \texttt{moodle\_launch.py} & přihlášení studenta podepsaným odkazem z~Moodlu (\texttt{/launch}, \texttt{/moodle}) \\
   \texttt{scripts/make\_launch\_link.py} & testovací podepsaný odkaz bez Moodlu \\
-  \texttt{tests/test\_engine.py} & 27 jednotkových testů \\
+  \texttt{tests/test\_engine/} & jednotkové testy enginu, přihlášení a~výsledků pro Moodle, viz sekce~\ref{sec:testy} \\
+  \texttt{tests/test\_assignments/} & testy vyhodnocení odpovědí na úlohy \\
   \bottomrule
 \end{tabular}}
 
@@ -953,7 +956,7 @@ Stránka ukazuje úlohu s~posuvníkem jistoty a~volbou nápovědy, vysvětlení 
 
 \paragraph{Přihlášení z~Moodlu (v2.2, 7.~12.~2026).} Moodle plugin \texttt{local\_adaptmath} (K.~Šteflovič) přesměruje studenta na \texttt{/launch} s~podepsaným odkazem: \texttt{v}, \texttt{pid} (pseudonym, HMAC-SHA256 z~ID uživatele v~Moodlu, 64 hex znaků), \texttt{course\_id}, \texttt{role}, \texttt{ts}, \texttt{nonce} a~\texttt{sig} $=$ HMAC-SHA256 se sdíleným klíčem \texttt{ADAPTMATH\_LAUNCH\_SECRET} nad zprávou \texttt{v|pid|course\_id|role|ts|nonce}. Endpoint (\texttt{moodle\_launch.py}, podle \texttt{LAUNCH\_SPEC.md}) postupně ověří úplnost, podpis v~konstantním čase, formát hodnot, stáří odkazu (nejvýš 60~s, z~budoucnosti nejvýš 30~s) a~jednorázovost \texttt{nonce} (tabulka \texttt{launch\_nonces}, záznamy starší 10~minut se mažou). Pak vymaže session, uloží do ní \texttt{student\_pid}, \texttt{course\_id} a~\texttt{role} a~přesměruje na \texttt{/moodle} bez parametrů. Při jakékoli chybě vrací 403 bez podrobností, důvod zapíše do logu služby.
 
-Student se dál pozná jen podle session. Pseudonym (64 hex znaků) v~adrese \texttt{/learn/<id>} i~\texttt{/api/learn/<id>/\dots} pustí aplikace jen tomu, komu patří session; jinak vrátí 403 s~výzvou otevřít aplikaci z~Moodlu. Session studenta platí nejvýš 4~hodiny od přihlášení. Cookie session je \texttt{Secure}, \texttt{HttpOnly} a~\texttt{SameSite=Lax} (lokálně lze \texttt{Secure} vypnout \texttt{SESSION\_COOKIE\_SECURE=0}). Ostatní ID (demo týmu) zůstávají otevřená. Testy: \texttt{tests/test\_launch.py} včetně kontrolního příkladu ze specifikace.
+Student se dál pozná jen podle session. Pseudonym (64 hex znaků) v~adrese \texttt{/learn/<id>} i~\texttt{/api/learn/<id>/\dots} pustí aplikace jen tomu, komu patří session; jinak vrátí 403 s~výzvou otevřít aplikaci z~Moodlu. Session studenta platí nejvýš 4~hodiny od přihlášení. Cookie session je \texttt{Secure}, \texttt{HttpOnly} a~\texttt{SameSite=Lax} (lokálně lze \texttt{Secure} vypnout \texttt{SESSION\_COOKIE\_SECURE=0}). Ostatní ID (demo týmu) zůstávají otevřená. Testy: \texttt{tests/test\_engine/test\_launch.py} včetně kontrolního příkladu ze specifikace.
 
 \paragraph{Omezení pro ostrý provoz.} Správné výsledky odcházejí do prohlížeče a~správnost odpovědi hlásí prohlížeč. Před ostrým provozem patří vyhodnocení na server.
 
@@ -1159,6 +1162,24 @@ Pro produkci preferujeme všechny citlivé hodnoty mimo zdrojový kód:
   \texttt{APP\_SESSION\_DAYS}  & Doba platnosti session (default 30). \\
   \bottomrule
 \end{tabular}
+
+\subsection{Testy}\label{sec:testy}
+
+Testy se spouštějí z~kořene repozitáře. Databáze v~Dockeru k~nim není potřeba, přihlášení a~výsledky používají dočasnou SQLite.
+
+\begin{lstlisting}[style=shell]
+.venv/bin/python -m tests                    # vsechny
+.venv/bin/python -m tests.test_engine        # engine a Moodle
+.venv/bin/python -m tests.test_assignments   # odpovedi na ulohy
+\end{lstlisting}
+
+\paragraph{Testy odpovědí.} Odpovědi vyhodnocuje prohlížeč, proto jejich testy potřebují Node.js. Před prvním spuštěním je potřeba jednou nainstalovat knihovny:
+
+\begin{lstlisting}[style=shell]
+npm install --prefix tests/test_assignments
+\end{lstlisting}
+
+Bez Node.js nebo bez knihoven se tyto testy přeskočí a~ostatní proběhnou. Známé chyby vyhodnocení se vypíšou, ale nepočítají se jako selhání. Po opravě některé z~nich test selže a~připomene, že se má označení chyby odstranit. Přehled úloh s~problémy je v~\texttt{tests/test\_assignments/SPRAVA.md} (slovensky), postup pro jeho obnovení v~\texttt{README.md} ve stejné složce.
 
 \subsection{Opětovné nasazení po změně schématu}
 
