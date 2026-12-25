@@ -12,6 +12,7 @@ Podle LAUNCH_SPEC.md (K. Šteflovič, 27. 11. 2026):
   6. session.clear() a do session student_pid, course_id, role,
   7. přesměrování 302 na /moodle bez parametrů.
 Při chybě 403 bez podrobností, důvod jen do logu.
+Nepovinný parametr target nastaví cíl podle aktivity, např. group:limita; prázdný = celé kurikulum.
 
 Student se pak v aplikaci pozná jen podle student_pid v session: learn._check_id
 pustí pseudonym (64 hex znaků) jen tomu, komu patří session. Session studenta
@@ -166,6 +167,8 @@ def launch():
     session["course_id"] = data["course_id"]
     session["role"] = data["role"]
     session["launch_at"] = now
+    if "target" in request.args:  # nepodepsaný, cíl si student může změnit i na stránce
+        session["launch_target"] = request.args["target"][:100]
     log.info("launch ok: pid %s…, moodle %s, course %s, role %s",
              data["pid"][:8], site, data["course_id"], data["role"])
     return redirect(url_for("launch.student_home"), code=302)
@@ -177,4 +180,4 @@ def student_home():
     if not pid:
         return render_template("learn_moodle_only.html"), 403
     import learn  # až tady, learn importuje tenhle modul
-    return learn.render_learner(pid)
+    return learn.render_learner(pid, session.pop("launch_target", None))

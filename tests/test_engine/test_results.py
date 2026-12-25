@@ -161,7 +161,9 @@ class CountingTest(ResultsTestCase):
 
     def test_mastered_categories_by_group(self):
         client, pid = self.login()
-        self.answer(client, pid)
+        for target in ("group:limita", "group:derivace"):
+            client.post(f"/api/learn/{pid}/target", json={"target": target})
+            self.answer(client, pid)
         self.set_mastery(pid, category_of("limita"), 0.95)
         self.set_mastery(pid, category_of("derivace"), 0.5)
         self.set_mastery(pid, category_of("ui"), 0.95)  # bez úloh, nepočítá se
@@ -173,7 +175,31 @@ class CountingTest(ResultsTestCase):
         self.assertEqual(progress("limita"), (1, 1))
         self.assertEqual(progress("derivace"), (0, 1))
         self.assertEqual(progress("derivace,limita"), (1, 2))
-        self.assertEqual(progress("ui"), (0, 0))
+        self.assertEqual(self.results(groups="ui")["students"], [])
+
+    def test_answers_count_for_their_group(self):
+        client, pid = self.login()
+        client.post(f"/api/learn/{pid}/target", json={"target": "group:limita"})
+        self.answer(client, pid)
+        client.post(f"/api/learn/{pid}/target", json={"target": "group:derivace"})
+        self.answer(client, pid)
+        self.answer(client, pid)
+
+        def answered(groups):
+            students = self.results(groups=groups)["students"]
+            return students[0]["answered"] if students else 0
+        self.assertEqual(answered(""), 3)
+        self.assertEqual(answered("limita"), 1)
+        self.assertEqual(answered("derivace"), 2)
+        self.assertEqual(answered("derivace,limita"), 3)
+        self.assertEqual(answered("pf"), 0)
+
+    def test_prerequisite_counts_for_the_goal(self):
+        ss, limita = category_of("ss"), category_of("limita")
+        self.assertTrue(moodle_results.in_groups(ss, {"goal": limita}, {"limita"}))
+        self.assertTrue(moodle_results.in_groups(ss, {"goal": limita}, {"ss"}))
+        self.assertFalse(moodle_results.in_groups(ss, {"goal": limita}, {"pf"}))
+        self.assertFalse(moodle_results.in_groups(ss, None, {"limita"}))
 
     def test_demo_has_no_course(self):
         client, _ = self.login()  # tým může mít zároveň otevřený Moodle
@@ -220,6 +246,34 @@ class TwoMoodlesTest(ResultsTestCase):
                                        (moodle_results.sign, request_params(), "/results")):
                 r = app.test_client().get(path, query_string=self.signed(sign, params, ""))
                 self.assertEqual(r.status_code, 403)
+
+
+class LaunchTargetTest(ResultsTestCase):
+    """Aktivita v Moodlu otevírá AdaptMath se svým cílem."""
+
+    def open(self, client, pid, **extra):
+        r = client.get("/launch", query_string=dict(link_params(pid=pid, course_id=COURSE), **extra))
+        self.assertEqual(r.status_code, 302)
+        self.assertNotIn("target", r.headers["Location"])
+        client.get("/moodle")
+        return client.get(f"/api/learn/{pid}/state").get_json()
+
+    def test_target_follows_the_activity(self):
+        client, pid = app.test_client(), secrets.token_hex(32)
+        st = self.open(client, pid, target="group:limita")
+        self.assertEqual((st["target"], st["task"]["task_id"]), ("group:limita", "t-lim"))
+        st = self.open(client, pid, target="group:derivace")
+        self.assertEqual((st["target"], st["task"]["task_id"]), ("group:derivace", "t-der"))
+        self.assertEqual(self.open(client, pid)["target"], "group:derivace")  # starší plugin cíl neposílá
+        self.assertIsNone(self.open(client, pid, target="")["target"])
+        self.assertIsNone(self.open(client, pid, target="group:nic")["target"])
+
+    def test_reload_keeps_the_target_chosen_by_student(self):
+        client, pid = app.test_client(), secrets.token_hex(32)
+        self.open(client, pid, target="group:limita")
+        client.post(f"/api/learn/{pid}/target", json={"target": "group:derivace"})
+        client.get("/moodle")
+        self.assertEqual(client.get(f"/api/learn/{pid}/state").get_json()["target"], "group:derivace")
 
 
 class DemoControlsTest(ResultsTestCase):

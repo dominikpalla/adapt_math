@@ -78,14 +78,24 @@ def is_counted(answers):
     return isinstance(answers, list) and len(answers) > 0
 
 
+def in_groups(category, selection, groups):
+    """Odpověď patří ke skupinám, když je z nich úloha nebo cíl, kvůli kterému ji engine zadal.
+
+    Díky cíli se počítají i prerekvizity, přes které engine studenta k tématu vede.
+    """
+    goal = (selection or {}).get("goal")
+    return not groups or bool({WEIGHT_GROUPS.get(category), WEIGHT_GROUPS.get(goal)} & groups)
+
+
 def course_results(db, site, course_id, groups):
-    """Seznam studentů s aspoň jednou započtenou odpovědí v kurzu."""
+    """Seznam studentů s aspoň jednou započtenou odpovědí v kurzu a vybraných skupinách."""
     in_course = (LearnerInteraction.site == site, LearnerInteraction.course_id == course_id)
     answered, last = {}, {}
-    rows = (db.query(LearnerInteraction.learner_id, LearnerInteraction.answers, LearnerInteraction.ts)
+    rows = (db.query(LearnerInteraction.learner_id, LearnerInteraction.answers, LearnerInteraction.ts,
+                     LearnerInteraction.category, LearnerInteraction.selection)
             .filter(*in_course))
-    for pid, answers, ts in rows:
-        if is_counted(answers):
+    for pid, answers, ts, category, selection in rows:
+        if is_counted(answers) and in_groups(category, selection, groups):
             answered[pid] = answered.get(pid, 0) + 1
             last[pid] = max(last.get(pid, 0), ts)
     if not answered:

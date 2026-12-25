@@ -268,13 +268,19 @@ def learn_page(learner_id):
     return render_learner(learner_id)
 
 
-def render_learner(learner_id):
-    """Stránka studenta; volá ji demo i /moodle (po ověření session)."""
+def render_learner(learner_id, target=None):
+    """Stránka studenta; volá ji demo i /moodle (po ověření session).
+
+    target z aktivity v Moodlu přepne cíl, None ho nechá beze změny.
+    """
     session = SessionLocal()
     try:
         profile = _get_or_create(session, learner_id)
         pool, tasks_by_id = _load_pool(session)
-        if not profile.current_task_id or profile.current_task_id not in {t.task_id for t in pool}:
+        new_target = target is not None and _valid_target(target) != profile.target
+        if new_target:
+            profile.target = _valid_target(target)
+        if new_target or not profile.current_task_id or profile.current_task_id not in {t.task_id for t in pool}:
             _select(session, profile, pool)
         session.commit()
         return render_template(

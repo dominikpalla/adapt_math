@@ -20,8 +20,9 @@ The data does not produce a grade.
 
 | Topic | Rule |
 |---|---|
-| Completion | At least 10 answered tasks. The teacher can change the number in Moodle. |
+| Completion | At least 10 answered tasks, or all selected categories mastered. AdaptMath has no more tasks for a student who has mastered them. The teacher can change the number in Moodle. |
 | Answered task | Correct and incorrect answers count. "Nevím" and autopilot answers do not. |
+| Activity | An activity counts answers to tasks from its category groups and to the prerequisites AdaptMath chose on the way to them. |
 | Course | Only answers given after opening AdaptMath from that course count. |
 | Moodle sites | Test Moodle and main Moodle share one AdaptMath instance. Each has its own secret. |
 | Retention | Moodle keeps the results for the whole semester. |
@@ -104,6 +105,7 @@ A failed check returns 403 without details and the reason goes to the log. A val
 ```
 
 - A student appears once they have at least one counted answer in the course.
+- `answered` counts answers where the category of the task, or the goal for which it was chosen, belongs to the selected groups. A prerequisite can therefore count for two activities.
 - `total` counts the categories in the selected groups that have tasks.
 - A course without data returns 200 and an empty list.
 - The response carries `Cache-Control: no-store`.
@@ -113,7 +115,8 @@ A failed check returns 403 without details and the reason goes to the log. A val
 1. Add nullable columns `site` and `course_id` to `learner_interactions` and fill them from the student session.
 2. Add the `/results` endpoint in a new module, `moodle_results.py`.
 3. For students from Moodle, ignore a starting profile given in the address, reject `reset` and `autopilot` with 403 and ignore a change of `rule` in `target`. Hide these controls on the page together with the starting profile and the link to another student.
-4. Keep the demo for team IDs unchanged.
+4. Accept an optional parameter `target` in `/launch`, for example `group:limita`. It switches the goal of the student to the activity, and an empty value means the whole curriculum. It is not signed, because the student can change the goal on the page as well.
+5. Keep the demo for team IDs unchanged.
 
 `create_all` does not add columns to an existing table, so the production database needs the script `scripts/migrate_add_course.py --commit` before the new version starts. It does the same as:
 
@@ -130,7 +133,7 @@ Older answers have no course and do not count towards completion. They still cou
 ## 6. Changes in Moodle
 
 1. A new activity module, `mod_adaptmath`, replaces the URL activity. It also contains the launch and the secrets, so it replaces `local_adaptmath` and the administrator installs one plugin. It takes over the settings of the old plugin. Pseudonyms change, so progress from earlier tests is not kept.
-2. The teacher sets the number of tasks for completion and the category groups.
+2. The teacher sets the number of tasks for completion and the category groups. An activity with one group opens AdaptMath with that goal. With several groups or none it opens the whole curriculum, because AdaptMath supports only one goal.
 3. A scheduled task requests the results every hour, one request per activity.
 4. Moodle calculates the pseudonym of each enrolled student and matches it with the response. Unknown pseudonyms are ignored.
 5. Students see their own progress. Teachers see an overview of the course.
