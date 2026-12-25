@@ -87,7 +87,13 @@ def in_groups(category, selection, groups):
     return not groups or bool({WEIGHT_GROUPS.get(category), WEIGHT_GROUPS.get(goal)} & groups)
 
 
-def course_results(db, site, course_id, groups):
+def practicable_categories(db, groups):
+    """Kategorie s úlohami v daných skupinách, v pořadí číselníku. Prázdné skupiny = všechny."""
+    with_tasks = {t.category for t in core.build_pool(db.query(MathTask).all())}
+    return [c for c in TASK_CATEGORIES if c in with_tasks and (not groups or WEIGHT_GROUPS[c] in groups)]
+
+
+def course_results(db, site, course_id, groups, categories):
     """Seznam studentů s aspoň jednou započtenou odpovědí v kurzu a vybraných skupinách."""
     in_course = (LearnerInteraction.site == site, LearnerInteraction.course_id == course_id)
     answered, last = {}, {}
@@ -101,9 +107,6 @@ def course_results(db, site, course_id, groups):
     if not answered:
         return []
 
-    with_tasks = {t.category for t in core.build_pool(db.query(MathTask).all())}
-    categories = [c for c in TASK_CATEGORIES
-                  if c in with_tasks and (not groups or WEIGHT_GROUPS[c] in groups)]
     params = core.Params()
     mastery = dict(db.query(LearnerProfile.learner_id, LearnerProfile.mastery)
                    .filter(LearnerProfile.learner_id.in_(
@@ -134,10 +137,12 @@ def results():
         return jsonify({"error": "Unknown groups: " + ",".join(unknown)}), 400
     db = SessionLocal()
     try:
-        students = course_results(db, site, data["course_id"], groups)
+        categories = practicable_categories(db, groups)
+        students = course_results(db, site, data["course_id"], groups, categories)
     finally:
         db.close()
     log.info("results ok: moodle %s, course %s, students %d", site, data["course_id"], len(students))
-    r = jsonify({"v": 1, "course_id": data["course_id"], "generated_at": int(now), "students": students})
+    r = jsonify({"v": 1, "course_id": data["course_id"], "generated_at": int(now),
+                 "categories": categories, "students": students})
     r.headers["Cache-Control"] = "no-store"
     return r

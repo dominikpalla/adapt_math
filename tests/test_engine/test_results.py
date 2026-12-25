@@ -177,6 +177,16 @@ class CountingTest(ResultsTestCase):
         self.assertEqual(progress("derivace,limita"), (1, 2))
         self.assertEqual(self.results(groups="ui")["students"], [])
 
+    def test_category_names_match_the_total(self):
+        limita, derivace = category_of("limita"), category_of("derivace")
+        self.assertEqual(self.results(groups="limita")["categories"], [limita])  # i bez studentů
+        self.assertEqual(self.results(groups="ui")["categories"], [])            # bez úloh
+        client, pid = self.login()
+        self.answer(client, pid)
+        data = self.results()
+        self.assertEqual(sorted(data["categories"]), sorted([limita, derivace]))
+        self.assertEqual(data["students"][0]["total"], len(data["categories"]))
+
     def test_answers_count_for_their_group(self):
         client, pid = self.login()
         client.post(f"/api/learn/{pid}/target", json={"target": "group:limita"})

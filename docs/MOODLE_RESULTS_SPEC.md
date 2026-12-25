@@ -92,12 +92,13 @@ A failed check returns 403 without details and the reason goes to the log. A val
   "v": 1,
   "course_id": "64",
   "generated_at": 1795790001,
+  "categories": ["Limita - VOAL (dosazení)", "Limita - LVL (krácení)"],
   "students": [
     {
       "pid": "e22fd69a80abb2ff596a5293aaa5b5fc9cf53eb4147e75a14e5dc6d50f64cd2e",
       "answered": 12,
-      "mastered": 3,
-      "total": 9,
+      "mastered": 1,
+      "total": 2,
       "last_answer_at": 1795780000
     }
   ]
@@ -106,7 +107,7 @@ A failed check returns 403 without details and the reason goes to the log. A val
 
 - A student appears once they have at least one counted answer in the course.
 - `answered` counts answers where the category of the task, or the goal for which it was chosen, belongs to the selected groups. A prerequisite can therefore count for two activities.
-- `total` counts the categories in the selected groups that have tasks.
+- `categories` lists the categories in the selected groups that have tasks. Moodle calls them subcategories and shows them on the activity page. `total` is their number.
 - A course without data returns 200 and an empty list.
 - The response carries `Cache-Control: no-store`.
 
@@ -136,8 +137,8 @@ Older answers have no course and do not count towards completion. They still cou
 2. The teacher sets the number of tasks for completion and the category groups. An activity with one group opens AdaptMath with that goal. With several groups or none it opens the whole curriculum, because AdaptMath supports only one goal.
 3. A scheduled task requests the results every hour, one request per activity.
 4. Moodle calculates the pseudonym of each enrolled student and matches it with the response. Unknown pseudonyms are ignored.
-5. Students see their own progress. Teachers see an overview of the course.
-6. Moodle stores only the number of answered tasks, mastered and total categories and the time of the last answer. It keeps them for the semester and deletes them 30 days after the course end date. The administrator can change the number of days. A course reset and deletion of the activity also remove them.
+5. Students see their own progress. Teachers see an overview of all activities in the course with class averages, progress over time and a CSV export. For the course totals Moodle sends one more request with the groups of all activities, so a category used twice is counted once.
+6. Moodle stores only the number of answered tasks, mastered and total categories and the time of the last answer. For progress over time it keeps the first three values for each day with a change. It keeps them for the semester and deletes them 30 days after the course end date. The administrator can change the number of days. A course reset and deletion of the activity also remove them.
 7. The module implements the Moodle privacy API, because it stores data about students.
 
 By default Moodle does not let its server request internal addresses. AdaptMath runs on the same server as the Moodle on moodlefim, so the administrator may need to turn on the setting for an internal address. The exception covers only the results address.
