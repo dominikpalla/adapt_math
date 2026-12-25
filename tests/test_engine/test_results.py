@@ -1,17 +1,19 @@
-"""Testy výsledků pro Moodle (/results): .venv/bin/python -m unittest tests.test_results"""
+"""Testy výsledků pro Moodle (/results): .venv/bin/python -m unittest tests.test_engine.test_results"""
 
 import os
 import secrets
 import time
 import unittest
+from pathlib import Path
 from unittest import mock
 
-from tests.test_launch import link_params  # nastaví prostředí a testovací databázi
+from tests.test_engine.test_launch import link_params  # nastaví prostředí a testovací databázi
 import moodle_launch
 import moodle_results
 from app import SessionLocal, app
 from model import LearnerInteraction, LearnerProfile, MathTask
 
+SPEC = Path(__file__).resolve().parents[2] / "docs" / "MOODLE_RESULTS_SPEC.md"
 COURSE = "901"
 OTHER_COURSE = "902"
 CATEGORIES = {"t-lim": "limita", "t-der": "derivace"}
@@ -76,7 +78,7 @@ class RequestTest(ResultsTestCase):
         # Kontrolní příklad z docs/MOODLE_RESULTS_SPEC.md.
         p = {"v": "1", "course_id": "64", "groups": "derivace,limita",
              "ts": "1795790000", "nonce": "0123456789abcdef0123456789abcdef"}
-        with open("docs/MOODLE_RESULTS_SPEC.md", encoding="utf-8") as f:
+        with open(SPEC, encoding="utf-8") as f:
             self.assertIn(moodle_results.sign("test-secret", p), f.read())
 
     def test_check_request_reasons(self):

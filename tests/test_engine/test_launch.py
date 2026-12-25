@@ -1,4 +1,4 @@
-"""Testy přihlášení z Moodlu (/launch): .venv/bin/python -m unittest tests.test_launch"""
+"""Testy přihlášení z Moodlu (/launch): .venv/bin/python -m unittest tests.test_engine.test_launch"""
 
 import os
 import secrets
@@ -14,7 +14,7 @@ os.environ.update({
     "FLASK_SECRET_KEY": "test-flask-key",
     "ADAPTMATH_LAUNCH_SECRET": "test-secret",
 })
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 import moodle_launch  # noqa: E402
 from app import app  # noqa: E402

@@ -1,0 +1,12 @@
+{
+  "name": "test-assignments",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "ulohy": "python3 -B export_uloh.py",
+    "test": "node --test jednotkove.test.mjs",
+    "vsetko": "npm run ulohy && node over_ulohy.mjs && node sprava.mjs",
+    "prehliadac": "node prehliadac.mjs"
+  },
+  "dependencies": { "@cortex-js/compute-engine": "0.169.2" }
+}

@@ -1,4 +1,4 @@
-"""Testy enginu: .venv/bin/python -m unittest discover -s tests"""
+"""Testy enginu: .venv/bin/python -m unittest tests.test_engine.test_engine"""
 
 import os
 import random
@@ -6,7 +6,7 @@ import sys
 import unittest
 from types import SimpleNamespace as NS
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from engine import core, mask  # noqa: E402
 from engine.weights import default_vector, normalized, task_vector  # noqa: E402
